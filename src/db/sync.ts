@@ -53,13 +53,19 @@ export const addToSyncQueue = async (
     payload?: any
 ) => {
     if (isSyncingFromServer) return;
+    if (!tableName || entityId === undefined || entityId === null) return;
+
+    // Normalize entityId if an object was passed
+    const rawId = typeof entityId === 'object' ? ((entityId as any).id ?? entityId) : entityId;
+    if (rawId === undefined || rawId === null) return;
+    const finalEntityId = typeof rawId === 'number' || typeof rawId === 'string' ? rawId : String(rawId);
 
     try {
         // Check if there is already a pending item for this table and entity
         const existing = await db.syncQueue
             .where('tableName')
             .equals(tableName)
-            .filter(item => String(item.entityId) === String(entityId))
+            .filter(item => String(item.entityId) === String(finalEntityId))
             .first();
 
         if (existing && existing.id) {
@@ -72,7 +78,7 @@ export const addToSyncQueue = async (
             await db.syncQueue.add({
                 tableName,
                 action,
-                entityId,
+                entityId: finalEntityId,
                 payload: action === 'upsert' ? payload : undefined,
                 createdAt: Date.now()
             });
@@ -129,11 +135,35 @@ export const processSyncQueue = async (): Promise<{ processed: number; remaining
 
                     if (record) {
                         const recordWithUser = { ...record, user_id: user.id };
-                        const transformed = transformKeys(recordWithUser, toSnakeCase);
+                        let transformed = transformKeys(recordWithUser, toSnakeCase);
 
-                        const { error } = await supabase.from(supabaseTableName).upsert(transformed);
-                        if (error) {
+                        // Try upserting, dynamically stripping missing columns if remote schema lacks them
+                        let upsertSuccess = false;
+                        let retries = 5;
+
+                        while (!upsertSuccess && retries > 0) {
+                            const { error } = await supabase.from(supabaseTableName).upsert(transformed);
+                            if (!error) {
+                                upsertSuccess = true;
+                                break;
+                            }
+
+                            if (error.code === 'PGRST204') {
+                                const match = error.message.match(/Could not find the '([^']+)' column/);
+                                if (match && match[1]) {
+                                    const missingCol = match[1];
+                                    console.warn(`[Sync] Column '${missingCol}' missing in remote table '${supabaseTableName}'. Stripping and retrying...`);
+                                    delete transformed[missingCol];
+                                    retries--;
+                                    continue;
+                                }
+                            }
+
                             console.error(`Error syncing upsert for ${supabaseTableName}:`, error);
+                            break; // Other error, keep in queue to retry later
+                        }
+
+                        if (!upsertSuccess) {
                             continue; // Keep in queue to retry later
                         }
                     }
@@ -192,20 +222,27 @@ const registerDexieHooks = () => {
         table.hook('creating', function (this: any, primKey: any, obj: any) {
             const cloned = { ...obj };
             this.onsuccess = function (actualKey: any) {
-                addToSyncQueue(tableName, 'upsert', actualKey ?? primKey, { ...cloned, id: actualKey ?? primKey });
+                const key = actualKey ?? primKey;
+                setTimeout(() => {
+                    addToSyncQueue(tableName, 'upsert', key, { ...cloned, id: key });
+                }, 0);
             };
         });
 
         table.hook('updating', function (this: any, mods: any, primKey: any, obj: any) {
             const updatedObj = { ...obj, ...mods, id: primKey };
             this.onsuccess = function () {
-                addToSyncQueue(tableName, 'upsert', primKey, updatedObj);
+                setTimeout(() => {
+                    addToSyncQueue(tableName, 'upsert', primKey, updatedObj);
+                }, 0);
             };
         });
 
         table.hook('deleting', function (this: any, primKey: any, _obj: any) {
             this.onsuccess = function () {
-                addToSyncQueue(tableName, 'delete', primKey);
+                setTimeout(() => {
+                    addToSyncQueue(tableName, 'delete', primKey);
+                }, 0);
             };
         });
     });
@@ -270,6 +307,28 @@ export const fullSync = async (): Promise<{ success: boolean; remaining: number;
     }
 
     try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
+        if (user) {
+            // If remote categories is empty while local has data, enqueue all local categories
+            const { count: remoteCatCount } = await supabase.from('categories').select('*', { count: 'exact', head: true }).eq('user_id', user.id);
+            if (remoteCatCount === 0) {
+                const localCats = await db.categories.toArray();
+                for (const cat of localCats) {
+                    await addToSyncQueue('categories', 'upsert', cat.id, cat);
+                }
+            }
+
+            // If remote accounts is empty while local has data, enqueue all local accounts
+            const { count: remoteAccCount } = await supabase.from('accounts').select('*', { count: 'exact', head: true }).eq('user_id', user.id);
+            if (remoteAccCount === 0) {
+                const localAccs = await db.accounts.toArray();
+                for (const acc of localAccs) {
+                    await addToSyncQueue('accounts', 'upsert', acc.id, acc);
+                }
+            }
+        }
+
         await processSyncQueue();
         await pullFromSupabase();
         const finalRemaining = await db.syncQueue.count().catch(() => 0);

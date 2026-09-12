@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS categories (
     color TEXT NOT NULL,
     is_default BOOLEAN DEFAULT false,
     budget_limit NUMERIC,
+    "order" INT DEFAULT 0,
+    is_hidden BOOLEAN DEFAULT false,
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
 );
 
@@ -36,6 +38,9 @@ CREATE TABLE IF NOT EXISTS accounts (
     color TEXT NOT NULL,
     icon TEXT,
     is_default BOOLEAN DEFAULT false,
+    is_favorite BOOLEAN DEFAULT false,
+    is_hidden BOOLEAN DEFAULT false,
+    "order" INT DEFAULT 0,
     manual_balance NUMERIC DEFAULT 0,
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
 );
@@ -195,3 +200,15 @@ BEGIN
         END IF;
     END LOOP;
 END $$;
+
+-- ==========================================================
+-- Migration for Existing Installations (Version 14 fields)
+-- ==========================================================
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS "order" INT DEFAULT 0;
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN DEFAULT false;
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN DEFAULT false;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN DEFAULT false;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS "order" INT DEFAULT 0;
+
+

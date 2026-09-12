@@ -1,31 +1,37 @@
-# Plan — SpendWise Git Repository Initialization & Remote Setup
+# Plan — SpendWise Project Plan & Execution History
 
-## Goal
-Understand the SpendWise codebase and push it to the GitHub repository [doni-wahyudi/spendwise](https://github.com/doni-wahyudi/spendwise) under a new branch named `android`.
+## Active Plan
+- **Latest Plan**: [Plan v8 (planv8.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv8.md) — Fix Category Persistence & Auto-Restore Empty Categories
 
-## Proposed Steps
+## Previous Plans
+- [Plan v7 (planv7.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv7.md) — Historical Note Autocomplete & Cloud Sync Status Notification System
+- [Plan v6 (planv6.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv6.md) — Reordering, Favorite & Visibility Toggles for Accounts and Categories
+- [Plan v5 (planv5.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv5.md) — Multi-User Cloud Synchronization Engine (Supabase + Dexie)
+- [Plan v4 (planv4.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv4.md) — Ledger / Debt & Loan Tracking System
+- [Plan v3 (planv3.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv3.md) — PWA Optimization & Offline Asset Caching
+- [Plan v2 (planv2.md)](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/planv2.md) — Salary Cycle Filter & UI Enhancements
+- [Plan v1](file:///C:/Users/whydo/D9043DB2025/code/explore/apk/spendwise/plan.md) — Repository Initialization & Android Branch Setup
 
-1. **Understand Codebase**:
-   - Verify index page, tsconfig, vite configuration, and workspace files.
-   - Verify code structure (IndexedDB wrappers, Zustand stores, React components, Capacitor integration).
-
-2. **Initialize Git & Configure Branch**:
-   - Run `git init` in the root directory.
-   - Create a `.gitignore` (already exists, but check if we need to refine it).
-   - Add all files to staging.
-   - Commit files as "initial commit" or similar.
-   - Rename default branch to `android` or switch/create branch `android`.
-   - Add remote origin `https://github.com/doni-wahyudi/spendwise`.
-   - Push to `origin android`.
-
-## Verification & Results
-- Checked git status: Init successful.
-- Set remote to `https://github.com/doni-wahyudi/spendwise.git`
-- Checked out branch `android` and successfully pushed all tracked files.
-
-## Completion Log
-- **What was done**: Initialized Git repository, verified `.gitignore` and `.env` setup, staged all project files, created a commit ("initial commit: SpendWise source codebase"), checked out the `android` branch, added remote origin `https://github.com/doni-wahyudi/spendwise.git`, and successfully pushed to the remote repository.
-- **Why it was done**: To satisfy the user's request to understand the codebase and push it to the specified GitHub repository on a new branch called `android`.
-- **What changed**: Added a new git repository history locally, and uploaded the code to the remote repository `android` branch. Created `precautios.md` v1 and `plan.md` in the workspace root.
-- **Unresolved items**: None.
-
+## Latest Completion Log (Plan v8)
+- **What was done**:
+  - Identified and resolved the root cause of empty categories in Supabase:
+    1. Schema Mismatch: Version 14 added `order` and `isHidden` to Dexie categories and `isFavorite`, `isHidden`, `order` to Dexie accounts. The remote Supabase PostgreSQL schema lacked these columns, causing PostgREST to reject all sync upserts and cloud backups with `PGRST204: Could not find the 'is_hidden' column of 'categories' in the schema cache`.
+    2. Resilient Fallback: Implemented automatic retry with missing column stripping in both `processSyncQueue` and `CloudBackup.tsx`. Sync now automatically succeeds even if the remote database has not yet run newer column migrations.
+    3. Auto-Push Local Seeds: Updated `fullSync()` to detect if remote categories/accounts are empty while local has data and enqueue all local items to push them to Supabase.
+    4. Dexie Transaction Scope: Decoupled Dexie table mutation hooks with `setTimeout(..., 0)` to prevent `TableNotInTransactionError` on `syncQueue`.
+    5. Supabase Schema Migration: Updated `supabase/schema.sql` with the new columns and added `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` migration statements.
+  - Updated `precautios.md` v2 with Dexie transaction scope rules.
+- **Why it was done**:
+  - Resolve the user's issue where the `categories` table in Supabase dashboard remained empty.
+- **What changed**:
+  - `src/db/sync.ts`
+  - `src/components/CloudBackup.tsx`
+  - `supabase/schema.sql`
+  - `src/db/seed.ts`
+  - `src/db/seedAccounts.ts`
+  - `src/components/SettingsView.tsx`
+  - `precautios.md`
+  - `planv8.md`
+  - `plan.md`
+- **Unresolved items**:
+  - User can optionally run the migration SQL in Supabase SQL Editor if they wish to store the new columns (`order`, `is_hidden`) remotely. Sync works seamlessly regardless.

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Category } from '../db/db';
 import { useStore } from '../store/useStore';
@@ -44,6 +44,13 @@ export default function SettingsView() {
 
     const [showHiddenCategories, setShowHiddenCategories] = useState(false);
 
+    // Auto-restore default categories if database is empty
+    useEffect(() => {
+        if (categories && categories.length === 0) {
+            seedDatabase();
+        }
+    }, [categories]);
+
     // Edit category state
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const [editName, setEditName] = useState('');
@@ -60,19 +67,25 @@ export default function SettingsView() {
         e.preventDefault();
         if (!newName.trim()) return;
 
-        const nextOrder = categories?.length || 0;
-        await addCategory({
-            name: newName.trim(),
-            type: newType,
-            color: newColor,
-            isDefault: false,
-            order: nextOrder
-        });
+        try {
+            const nextOrder = categories?.length || 0;
+            await addCategory({
+                name: newName.trim(),
+                type: newType,
+                color: newColor,
+                isDefault: false,
+                order: nextOrder,
+                isHidden: false
+            });
 
-        setNewName('');
-        setNewColor('#6366f1');
-        setShowNewCategory(false);
-        addToast(t(language, 'add') + ' ' + t(language, 'categories') + ' ✓', 'success');
+            setNewName('');
+            setNewColor('#6366f1');
+            setShowNewCategory(false);
+            addToast(t(language, 'add') + ' ' + t(language, 'categories') + ' ✓', 'success');
+        } catch (err) {
+            console.error('Failed to add category:', err);
+            addToast(language === 'id' ? 'Gagal menambahkan kategori' : 'Failed to add category', 'error');
+        }
     };
 
     const handleStartEditCategory = (cat: Category) => {
@@ -493,6 +506,24 @@ export default function SettingsView() {
                                             </div>
                                         </form>
                                     </div>
+                                </div>
+                            )}
+
+                            {categories && categories.length === 0 && (
+                                <div className="empty-categories-banner" style={{ textAlign: 'center', padding: '2rem 1rem', background: 'var(--card-bg, rgba(255,255,255,0.05))', borderRadius: '12px', border: '1px dashed var(--border-color, #444)', margin: '1rem 0' }}>
+                                    <p style={{ marginBottom: '1rem', color: 'var(--text-secondary, #aaa)' }}>
+                                        {language === 'id' ? 'Belum ada kategori yang tersimpan.' : 'No categories found.'}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="submit-btn small"
+                                        onClick={async () => {
+                                            await seedDatabase();
+                                            addToast(language === 'id' ? 'Kategori bawaan dipulihkan ✓' : 'Default categories restored ✓', 'success');
+                                        }}
+                                    >
+                                        🔄 {language === 'id' ? 'Pulihkan Kategori Bawaan' : 'Restore Default Categories'}
+                                    </button>
                                 </div>
                             )}
 

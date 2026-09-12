@@ -80,7 +80,7 @@ export default function CloudBackup() {
             const tagsData = transformArray(addUserId(tags), toSnakeCase);
             const transfersData = transformArray(addUserId(transfers), toSnakeCase);
 
-            // Helper to backup a table
+            // Helper to backup a table with resilient column stripping if remote schema is missing newer columns
             const backupTable = async (tableName: string, data: Record<string, any>[]) => {
                 if (data.length === 0 || !supabase) return;
 
@@ -88,11 +88,36 @@ export default function CloudBackup() {
                 const deleteResult = await supabase.from(tableName).delete().eq('user_id', user.id);
                 if (deleteResult.error) console.warn(`Delete warning for ${tableName}:`, deleteResult.error);
 
-                // Insert new data
-                const insertResult = await supabase.from(tableName).insert(data);
-                if (insertResult.error) {
+                // Insert new data with graceful column stripping if schema differs
+                let currentData = data.map(item => ({ ...item }));
+                let retries = 5;
+                let insertSuccess = false;
+
+                while (!insertSuccess && retries > 0) {
+                    const insertResult = await supabase.from(tableName).insert(currentData);
+                    if (!insertResult.error) {
+                        insertSuccess = true;
+                        break;
+                    }
+
+                    if (insertResult.error.code === 'PGRST204') {
+                        const match = insertResult.error.message.match(/Could not find the '([^']+)' column/);
+                        if (match && match[1]) {
+                            const missingCol = match[1];
+                            console.warn(`[CloudBackup] Column '${missingCol}' missing in remote table '${tableName}'. Stripping and retrying...`);
+                            currentData = currentData.map(row => {
+                                const copy = { ...row };
+                                delete copy[missingCol];
+                                return copy;
+                            });
+                            retries--;
+                            continue;
+                        }
+                    }
+
                     console.error(`Insert error for ${tableName}:`, insertResult.error);
                     hasError = true;
+                    break;
                 }
             };
 

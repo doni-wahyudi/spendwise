@@ -13,10 +13,8 @@
 - No untested or unverified changes should be introduced.
 
 ## 3. Known Risks & Mitigations
-- **Risk**: Loss of offline-first/PWA state integrity.
-  - *Mitigation*: Ensure database changes are backwards-compatible and test IndexedDB functionality.
-- **Risk**: Breaking Capacitor/Android build paths.
-  - *Mitigation*: Verify plugins and build targets align with Capacitor configuration.
+- **Risk**: Dexie hook transaction scope collisions (e.g. TableNotInTransactionError when hooks touch secondary tables like syncQueue).
+  - *Mitigation*: Never query or mutate unrelated Dexie tables synchronously within hook callbacks (`creating`, `updating`, `deleting`). Always decouple secondary table operations using `setTimeout(..., 0)` to exit the active transaction boundary.
 
 ## 4. Environment & Tool Limits
 - Node.js environment on Windows.
@@ -24,3 +22,5 @@
 
 ## 5. Version History
 - **v1 (2026-06-25)**: Created with default precaution sections as required by Core Rules.
+- **v2 (2026-09-12)**: Documented Dexie hook transaction scope risk and required setTimeout decoupling.
+

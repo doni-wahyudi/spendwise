@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type SavingsGoal } from '../db/db';
 import { useToast } from '../store/useToast';
 import { formatCurrency, formatNumber, parseFormattedNumber } from '../utils/currency';
-import { Target, Plus, Trash2, PiggyBank } from 'lucide-react';
+import { Target, Plus, Trash2, PiggyBank, Pencil, CheckCircle, AlertTriangle, Clock, Calendar } from 'lucide-react';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
@@ -234,17 +234,41 @@ export default function SavingsGoals() {
                                         </span>
                                     </div>
                                     <div className="goal-actions">
-                                        <button onClick={() => setContributeId(goal.id)} title="Add funds">
-                                            <Plus size={14} />
+                                        <button
+                                            type="button"
+                                            onClick={() => setContributeId(goal.id)}
+                                            title="Add funds"
+                                            aria-label={`Add funds to ${goal.name}`}
+                                        >
+                                            <Plus size={14} aria-hidden="true" />
                                         </button>
-                                        <button onClick={() => handleEdit(goal)} title="Edit">✏️</button>
-                                        <button onClick={() => handleDelete(goal.id)} title="Delete">
-                                            <Trash2 size={14} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleEdit(goal)}
+                                            title="Edit"
+                                            aria-label={`Edit ${goal.name}`}
+                                        >
+                                            <Pencil size={14} aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDelete(goal.id)}
+                                            title="Delete"
+                                            aria-label={`Delete ${goal.name}`}
+                                        >
+                                            <Trash2 size={14} aria-hidden="true" />
                                         </button>
                                     </div>
                                 </div>
 
-                                <div className="goal-progress">
+                                <div
+                                    className="goal-progress"
+                                    role="progressbar"
+                                    aria-label={goal.name}
+                                    aria-valuemin={0}
+                                    aria-valuemax={100}
+                                    aria-valuenow={Math.round(progress)}
+                                >
                                     <div
                                         className="progress-fill"
                                         style={{
@@ -255,19 +279,21 @@ export default function SavingsGoals() {
                                 </div>
 
                                 <div className="goal-footer">
-                                    <span className="progress-text">{progress.toFixed(0)}%</span>
+                                    <span className="progress-text card-value">{progress.toFixed(0)}%</span>
                                     {remaining > 0 && (
-                                        <span className="remaining">{formatCurrency(remaining)} to go</span>
+                                        <span className="remaining card-value">{formatCurrency(remaining)} to go</span>
                                     )}
                                     {progress >= 100 && (
-                                        <span className="completed">🎉 Goal reached!</span>
+                                        <span className="completed">
+                                            <CheckCircle size={13} aria-hidden="true" /> Goal reached
+                                        </span>
                                     )}
                                     {goal.deadline && progress < 100 && (() => {
                                         const days = getDaysRemaining(goal.deadline);
                                         if (days === null) return null;
-                                        if (days < 0) return <span className="days-overdue">⚠️ {Math.abs(days)}d overdue</span>;
-                                        if (days <= 7) return <span className="days-urgent">⏰ {days}d left</span>;
-                                        return <span className="days-remaining">📅 {days}d left</span>;
+                                        if (days < 0) return <span className="days-overdue"><AlertTriangle size={12} aria-hidden="true" /> {Math.abs(days)}d overdue</span>;
+                                        if (days <= 7) return <span className="days-urgent"><Clock size={12} aria-hidden="true" /> {days}d left</span>;
+                                        return <span className="days-remaining"><Calendar size={12} aria-hidden="true" /> {days}d left</span>;
                                     })()}
                                 </div>
 
@@ -277,12 +303,21 @@ export default function SavingsGoals() {
                                             type="text"
                                             inputMode="numeric"
                                             placeholder="Amount to add"
+                                            aria-label="Amount to add"
                                             value={contributeAmount}
                                             onChange={(e) => setContributeAmount(formatNumber(e.target.value.replace(/\D/g, '')))}
                                             autoFocus
                                         />
-                                        <button onClick={handleContribute} className="contribute-btn">Add</button>
-                                        <button onClick={() => setContributeId(null)} className="cancel-btn">×</button>
+                                        <button type="button" onClick={handleContribute} className="contribute-btn">Add</button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setContributeId(null)}
+                                            className="cancel-btn"
+                                            aria-label="Cancel"
+                                            title="Cancel"
+                                        >
+                                            ×
+                                        </button>
                                     </div>
                                 )}
                             </li>

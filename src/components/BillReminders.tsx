@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type BillReminder } from '../db/db';
 import { useToast } from '../store/useToast';
 import { formatCurrency, formatNumber, parseFormattedNumber } from '../utils/currency';
-import { Bell, Plus, Trash2, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Bell, Plus, Trash2, AlertTriangle, CheckCircle, Pencil, Check, Circle } from 'lucide-react';
 
 export default function BillReminders() {
     const { addToast } = useToast();
@@ -102,9 +102,15 @@ export default function BillReminders() {
     return (
         <section className="settings-section bill-reminders">
             <div className="section-header">
-                <h3><Bell size={18} /> Bill Reminders</h3>
-                <button onClick={() => setShowForm(!showForm)} className="add-btn">
-                    <Plus size={16} />
+                <h3><Bell size={18} aria-hidden="true" /> Bill Reminders</h3>
+                <button
+                    type="button"
+                    onClick={() => setShowForm(!showForm)}
+                    className="add-btn"
+                    aria-label="Add bill reminder"
+                    title="Add bill reminder"
+                >
+                    <Plus size={16} aria-hidden="true" />
                 </button>
             </div>
 
@@ -181,12 +187,30 @@ export default function BillReminders() {
                                     {dueStatus.label}
                                 </div>
                                 <div className="bill-actions">
-                                    <button onClick={() => toggleActive(bill)} title="Toggle">
-                                        {bill.isActive ? '✓' : '○'}
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleActive(bill)}
+                                        title={bill.isActive ? 'Disable reminder' : 'Enable reminder'}
+                                        aria-label={bill.isActive ? `Disable ${bill.name}` : `Enable ${bill.name}`}
+                                        aria-pressed={bill.isActive}
+                                    >
+                                        {bill.isActive ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
                                     </button>
-                                    <button onClick={() => handleEdit(bill)} title="Edit">✏️</button>
-                                    <button onClick={() => handleDelete(bill.id)} title="Delete">
-                                        <Trash2 size={14} />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleEdit(bill)}
+                                        title="Edit"
+                                        aria-label={`Edit ${bill.name}`}
+                                    >
+                                        <Pencil size={14} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(bill.id)}
+                                        title="Delete"
+                                        aria-label={`Delete ${bill.name}`}
+                                    >
+                                        <Trash2 size={14} aria-hidden="true" />
                                     </button>
                                 </div>
                             </li>

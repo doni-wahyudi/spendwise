@@ -5,26 +5,27 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { useStore } from '../store/useStore';
 import { t } from '../i18n/translations';
+import { getChartTheme } from '../utils/chartTheme';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend);
 
 export default function TrendChart() {
     const transactions = useLiveQuery(() => db.transactions.toArray());
-    const { dateRange, language } = useStore();
+    const { dateRange, language, theme } = useStore();
+    const chartTheme = getChartTheme(theme);
+    const locale = language === 'id' ? 'id-ID' : 'en-US';
 
     const chartData = useMemo(() => {
         if (!transactions) return null;
 
-        // Filter by date range
         const filtered = transactions.filter(
             tx => tx.date >= dateRange.startDate && tx.date <= dateRange.endDate
         );
 
-        // Group by month
         const monthlyData: Record<string, { income: number; expense: number }> = {};
 
         filtered.forEach(tx => {
-            const month = tx.date.substring(0, 7); // YYYY-MM
+            const month = tx.date.substring(0, 7);
             if (!monthlyData[month]) {
                 monthlyData[month] = { income: 0, expense: 0 };
             }
@@ -35,14 +36,12 @@ export default function TrendChart() {
             }
         });
 
-        // Sort months
         const sortedMonths = Object.keys(monthlyData).sort();
 
-        // Format labels
         const labels = sortedMonths.map(m => {
             const [year, month] = m.split('-');
             const date = new Date(parseInt(year), parseInt(month) - 1);
-            return date.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+            return date.toLocaleDateString(locale, { month: 'short', year: '2-digit' });
         });
 
         const incomeData = sortedMonths.map(m => monthlyData[m].income);
@@ -50,7 +49,7 @@ export default function TrendChart() {
         const balanceData = sortedMonths.map(m => monthlyData[m].income - monthlyData[m].expense);
 
         return { labels, incomeData, expenseData, balanceData, sortedMonths };
-    }, [transactions, dateRange]);
+    }, [transactions, dateRange, locale]);
 
     if (!chartData || chartData.sortedMonths.length === 0) {
         return null;
@@ -60,15 +59,15 @@ export default function TrendChart() {
         labels: chartData.labels,
         datasets: [
             {
-                label: 'Income',
+                label: t(language, 'income'),
                 data: chartData.incomeData,
-                backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                backgroundColor: chartTheme.incomeSoft,
                 borderRadius: 4,
             },
             {
-                label: 'Expense',
+                label: t(language, 'expense'),
                 data: chartData.expenseData,
-                backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                backgroundColor: chartTheme.expenseSoft,
                 borderRadius: 4,
             },
         ],
@@ -78,12 +77,12 @@ export default function TrendChart() {
         labels: chartData.labels,
         datasets: [
             {
-                label: 'Balance Trend',
+                label: t(language, 'balanceTrend'),
                 data: chartData.balanceData,
-                borderColor: '#6366f1',
-                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                borderColor: chartTheme.accent,
+                backgroundColor: chartTheme.accentSoft,
                 fill: true,
-                tension: 0.4,
+                tension: 0.35,
             },
         ],
     };
@@ -95,19 +94,24 @@ export default function TrendChart() {
             legend: {
                 position: 'top' as const,
                 labels: {
-                    color: '#a1a1aa',
+                    color: chartTheme.textColor,
                     boxWidth: 12,
                 }
             },
+            tooltip: {
+                backgroundColor: chartTheme.tooltipBg,
+                titleColor: chartTheme.tooltipTitleColor,
+                bodyColor: chartTheme.tooltipBodyColor,
+            }
         },
         scales: {
             x: {
-                ticks: { color: '#a1a1aa' },
-                grid: { color: 'rgba(255,255,255,0.05)' },
+                ticks: { color: chartTheme.textColor },
+                grid: { color: chartTheme.gridColor },
             },
             y: {
                 ticks: {
-                    color: '#a1a1aa',
+                    color: chartTheme.textColor,
                     callback: function (value: string | number) {
                         const num = typeof value === 'number' ? value : parseFloat(value);
                         if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
@@ -115,26 +119,26 @@ export default function TrendChart() {
                         return value;
                     }
                 },
-                grid: { color: 'rgba(255,255,255,0.05)' },
+                grid: { color: chartTheme.gridColor },
             },
         },
     };
 
     return (
-        <div className="trend-charts">
+        <section className="trend-charts">
             <div className="chart-section">
-                <h4>{t(language, 'incomeVsExpense')}</h4>
+                <h3>{t(language, 'incomeVsExpense')}</h3>
                 <div className="chart-wrapper">
                     <Bar data={barData} options={options} />
                 </div>
             </div>
 
             <div className="chart-section">
-                <h4>{t(language, 'balanceTrend')}</h4>
+                <h3>{t(language, 'balanceTrend')}</h3>
                 <div className="chart-wrapper">
                     <Line data={lineData} options={options} />
                 </div>
             </div>
-        </div>
+        </section>
     );
 }

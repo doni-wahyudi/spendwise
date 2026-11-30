@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore';
 import { PieChart, BarChart3, Table } from 'lucide-react';
 import CategorySpendingTable from './CategorySpendingTable';
 import { t } from '../i18n/translations';
+import { getChartTheme } from '../utils/chartTheme';
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
 
@@ -15,30 +16,30 @@ type ChartType = 'doughnut' | 'pie' | 'bar' | 'table';
 export default function SummaryChart() {
     const transactions = useLiveQuery(() => db.transactions.toArray());
     const categories = useLiveQuery(() => db.categories.toArray());
-    const { dateRange, language } = useStore();
+    const { dateRange, language, theme } = useStore();
+    const chartTheme = getChartTheme(theme);
 
     const [chartType, setChartType] = useState<ChartType>('doughnut');
 
     const data = useMemo(() => {
         if (!transactions || !categories) return null;
 
-        // Filter by date range
         const expenses = transactions.filter(
-            t => t.type === 'expense' && t.date >= dateRange.startDate && t.date <= dateRange.endDate
+            tx => tx.type === 'expense' && tx.date >= dateRange.startDate && tx.date <= dateRange.endDate
         );
 
         const categoryTotals: Record<number, number> = {};
-
         expenses.forEach(tx => {
             categoryTotals[tx.categoryId] = (categoryTotals[tx.categoryId] || 0) + tx.amount;
         });
 
-        // Sort by total amount
-        const sortedCatIds = Object.keys(categoryTotals).sort((a, b) => categoryTotals[parseInt(b)] - categoryTotals[parseInt(a)]);
+        const sortedCatIds = Object.keys(categoryTotals).sort(
+            (a, b) => categoryTotals[parseInt(b)] - categoryTotals[parseInt(a)]
+        );
 
-        const labels = sortedCatIds.map(id => categories.find(c => c.id === parseInt(id))?.name || 'Unknown');
+        const labels = sortedCatIds.map(id => categories.find(c => c.id === parseInt(id))?.name || t(language, 'unknownCategory'));
         const values = sortedCatIds.map(id => categoryTotals[parseInt(id)]);
-        const bgColors = sortedCatIds.map(id => categories.find(c => c.id === parseInt(id))?.color || '#ccc');
+        const bgColors = sortedCatIds.map(id => categories.find(c => c.id === parseInt(id))?.color || '#64748B');
 
         return {
             labels,
@@ -51,12 +52,13 @@ export default function SummaryChart() {
                 },
             ],
         };
-    }, [transactions, categories, dateRange, chartType]);
+    }, [transactions, categories, dateRange, chartType, language]);
 
     if (!data || data.datasets[0].data.length === 0) {
         return (
-            <div className="chart-placeholder">
-                <p>{t(language, 'noTransactionsInPeriod')}</p>
+            <div className="summary-chart chart-placeholder">
+                <h3>{t(language, 'spendingBreakdown')}</h3>
+                <p className="empty-message">{t(language, 'noTransactionsInPeriod')}</p>
             </div>
         );
     }
@@ -66,50 +68,77 @@ export default function SummaryChart() {
         maintainAspectRatio: false,
         indexAxis: 'y' as const,
         plugins: {
-            legend: { display: false }
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: chartTheme.tooltipBg,
+                titleColor: chartTheme.tooltipTitleColor,
+                bodyColor: chartTheme.tooltipBodyColor,
+            }
         },
         scales: {
             x: {
                 grid: { display: false },
-                ticks: { color: '#a1a1aa' }
+                ticks: { color: chartTheme.textColor }
             },
             y: {
                 grid: { display: false },
-                ticks: { color: '#a1a1aa', font: { size: 11 } }
+                ticks: { color: chartTheme.textColor, font: { size: 11 } }
             }
         }
     };
 
     const pieOptions = {
         responsive: true,
-        maintainAspectRatio: false
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                labels: { color: chartTheme.textColor }
+            },
+            tooltip: {
+                backgroundColor: chartTheme.tooltipBg,
+                titleColor: chartTheme.tooltipTitleColor,
+                bodyColor: chartTheme.tooltipBodyColor,
+            }
+        }
     };
 
+    const totalSum = data.datasets[0].data.reduce((a, b) => a + b, 0);
+    const heavyPct = totalSum > 0 ? Math.round((data.datasets[0].data[0] / totalSum) * 100) : 0;
+
     return (
-        <div className="summary-chart">
+        <section className="summary-chart">
             <div className="chart-header">
                 <h3>{t(language, 'spendingBreakdown')}</h3>
                 <div className="chart-type-toggle">
                     <button
+                        type="button"
                         className={chartType === 'doughnut' || chartType === 'pie' ? 'active' : ''}
                         onClick={() => setChartType(chartType === 'doughnut' ? 'pie' : 'doughnut')}
-                        title="Pie Chart"
+                        title={t(language, 'pieChartView')}
+                        aria-label={t(language, 'pieChartView')}
+                        aria-pressed={chartType === 'doughnut' || chartType === 'pie'}
                     >
-                        <PieChart size={16} />
+                        <PieChart size={16} aria-hidden="true" />
                     </button>
                     <button
+                        type="button"
                         className={chartType === 'bar' ? 'active' : ''}
                         onClick={() => setChartType('bar')}
-                        title="Bar Chart"
+                        title={t(language, 'barChartView')}
+                        aria-label={t(language, 'barChartView')}
+                        aria-pressed={chartType === 'bar'}
                     >
-                        <BarChart3 size={16} />
+                        <BarChart3 size={16} aria-hidden="true" />
                     </button>
                     <button
+                        type="button"
                         className={chartType === 'table' ? 'active' : ''}
                         onClick={() => setChartType('table')}
-                        title="Table View"
+                        title={t(language, 'tableView')}
+                        aria-label={t(language, 'tableView')}
+                        aria-pressed={chartType === 'table'}
                     >
-                        <Table size={16} />
+                        <Table size={16} aria-hidden="true" />
                     </button>
                 </div>
             </div>
@@ -124,10 +153,10 @@ export default function SummaryChart() {
                         {chartType === 'bar' && <Bar data={data} options={barOptions} />}
                     </div>
                     <div className="heavy-spot-alert">
-                        <strong>Heavy Spot:</strong> {data.labels[0]} ({Math.round(data.datasets[0].data[0] / data.datasets[0].data.reduce((a, b) => a + b, 0) * 100)}%)
+                        <strong>{t(language, 'heavySpot')}:</strong> {data.labels[0]} ({heavyPct}%)
                     </div>
                 </>
             )}
-        </div>
+        </section>
     );
 }

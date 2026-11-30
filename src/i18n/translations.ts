@@ -1,4 +1,4 @@
-// i18n translations for SpendWise — comprehensive bilingual coverage
+// Bilingual translations (Indonesian and English) for SpendWise
 export type Language = 'id' | 'en';
 
 interface Translations {
@@ -108,8 +108,56 @@ interface Translations {
     totalInflow: string; totalOutflow: string; netSavings: string; itemsCount: string;
     cashFlowAllocation: string; filterCategoryOrItem: string;
     expandAll: string; collapseAll: string; previous: string; next: string;
-    // ── Misc ──
+    // Misc
     recurringLabel: string;
+    skipToMain: string;
+    close: string;
+    clearSearch: string;
+    cameraCapture: string;
+    uploadFromGallery: string;
+    dashboardSubtitle: string;
+    accountsSubtitle: string;
+    recordsSubtitle: string;
+    reportsSubtitle: string;
+    ledgerSubtitle: string;
+    insights: string;
+    categoryComparison: string;
+    tagComparison: string;
+    spendingHeatMap: string;
+    budgetForecast: string;
+    noExpensesInPeriod: string;
+    noTaggedExpenses: string;
+    setCategoryBudgetsHint: string;
+    noFilteredTransactions: string;
+    unknownCategory: string;
+    pieChartView: string;
+    barChartView: string;
+    tableView: string;
+    cloudBackup: string;
+    currencyConverter: string;
+    tags: string;
+    salaryPeriod: string;
+    autoBackup: string;
+    receiptScanner: string;
+    reportsSnapshot: string;
+    fullReport: string;
+    startTracking: string;
+    nextStep: string;
+    backStep: string;
+    skipTour: string;
+    activeStatus: string;
+    onlineLabel: string;
+    offlineLabel: string;
+    localModeShort: string;
+    unsyncedShort: string;
+    cloudAccountLabel: string;
+    connectionLabel: string;
+    notSignedInShort: string;
+    syncingConnecting: string;
+    unsyncedSafeHint: string;
+    allSyncedHint: string;
+    localModeTitle: string;
+    localModeHint: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -247,7 +295,7 @@ const translations: Record<Language, Translations> = {
         salaryCycle: 'Siklus Gaji', selectMonth: 'Pilih Bulan',
         viewFullReport: 'Lihat Laporan Lengkap',
         viewFullReportDesc: 'Rincian bulanan & rentang kustom dengan detail kategori',
-        openReport: 'Buka Laporan →',
+        openReport: 'Buka Laporan',
         totalInflow: 'Total Arus Masuk', totalOutflow: 'Total Arus Keluar',
         netSavings: 'Tabungan Bersih', itemsCount: 'Item',
         cashFlowAllocation: 'Alokasi Arus Kas',
@@ -255,6 +303,54 @@ const translations: Record<Language, Translations> = {
         expandAll: 'Buka Semua', collapseAll: 'Tutup Semua',
         previous: 'Sebelumnya', next: 'Berikutnya',
         recurringLabel: 'Berulang',
+        skipToMain: 'Lompat ke konten utama',
+        close: 'Tutup',
+        clearSearch: 'Hapus pencarian',
+        cameraCapture: 'Ambil foto struk dengan kamera',
+        uploadFromGallery: 'Unggah foto struk dari galeri',
+        dashboardSubtitle: 'Ringkasan arus kas, anggaran, dan transaksi Anda',
+        accountsSubtitle: 'Pantau saldo, aktivitas, dan transfer antar akun',
+        recordsSubtitle: 'Telusuri catatan transaksi harian hingga tahunan',
+        reportsSubtitle: 'Analisis pemasukan, pengeluaran, dan kategori',
+        ledgerSubtitle: 'Catat piutang, hutang, dan riwayat pembayaran',
+        insights: 'Ringkasan Pola Belanja',
+        categoryComparison: 'Perbandingan Kategori',
+        tagComparison: 'Perbandingan Tag',
+        spendingHeatMap: 'Peta Harian Pengeluaran',
+        budgetForecast: 'Proyeksi Anggaran',
+        noExpensesInPeriod: 'Belum ada pengeluaran pada periode ini.',
+        noTaggedExpenses: 'Belum ada pengeluaran bertag pada periode ini.',
+        setCategoryBudgetsHint: 'Atur batas anggaran kategori di Pengaturan untuk melihat proyeksi.',
+        noFilteredTransactions: 'Tidak ada transaksi yang cocok dengan filter saat ini.',
+        unknownCategory: 'Tanpa Kategori',
+        pieChartView: 'Diagram Lingkaran',
+        barChartView: 'Diagram Batang',
+        tableView: 'Tampilan Tabel',
+        cloudBackup: 'Cadangan Cloud',
+        currencyConverter: 'Konversi Mata Uang',
+        tags: 'Tag',
+        salaryPeriod: 'Periode Gaji',
+        autoBackup: 'Cadangan Otomatis',
+        receiptScanner: 'Pemindai Struk',
+        reportsSnapshot: 'Ringkasan Laporan',
+        fullReport: 'Laporan Lengkap',
+        startTracking: 'Mulai Mencatat',
+        nextStep: 'Lanjut',
+        backStep: 'Kembali',
+        skipTour: 'Lewati panduan',
+        activeStatus: 'Aktif',
+        onlineLabel: 'Online',
+        offlineLabel: 'Offline',
+        localModeShort: 'Lokal',
+        unsyncedShort: 'belum sinkron',
+        cloudAccountLabel: 'Akun Cloud',
+        connectionLabel: 'Koneksi',
+        notSignedInShort: 'Belum Masuk',
+        syncingConnecting: 'Menghubungkan ke server cloud...',
+        unsyncedSafeHint: 'Catatan tersimpan aman di perangkat dan akan disinkronkan saat online.',
+        allSyncedHint: 'Semua data di perangkat cocok dengan database cloud.',
+        localModeTitle: 'Mode Lokal',
+        localModeHint: 'Data disimpan secara lokal di perangkat. Masuk untuk mengaktifkan sinkronisasi multi-perangkat.',
     },
 
     en: {
@@ -390,7 +486,7 @@ const translations: Record<Language, Translations> = {
         salaryCycle: 'Salary Cycle', selectMonth: 'Select Month',
         viewFullReport: 'View Full Financial Report',
         viewFullReportDesc: 'Monthly & custom date range breakdown with itemized category details',
-        openReport: 'Open Report →',
+        openReport: 'Open Report',
         totalInflow: 'Total Inflow', totalOutflow: 'Total Outflow',
         netSavings: 'Net Savings', itemsCount: 'Items',
         cashFlowAllocation: 'Cash Flow Allocation',
@@ -398,6 +494,54 @@ const translations: Record<Language, Translations> = {
         expandAll: 'Expand All', collapseAll: 'Collapse All',
         previous: 'Previous', next: 'Next',
         recurringLabel: 'Recurring',
+        skipToMain: 'Skip to main content',
+        close: 'Close',
+        clearSearch: 'Clear search',
+        cameraCapture: 'Capture receipt with camera',
+        uploadFromGallery: 'Upload receipt from gallery',
+        dashboardSubtitle: 'Overview of your cash flow, budgets, and recent activity',
+        accountsSubtitle: 'Track balances, account activity, and internal transfers',
+        recordsSubtitle: 'Browse daily, weekly, monthly, and yearly entries',
+        reportsSubtitle: 'Review cash flow allocation and category breakdowns',
+        ledgerSubtitle: 'Track receivables, payables, and partial payments',
+        insights: 'Spending Insights',
+        categoryComparison: 'Category Comparison',
+        tagComparison: 'Tag Comparison',
+        spendingHeatMap: 'Spending Heat Map',
+        budgetForecast: 'Budget Forecast',
+        noExpensesInPeriod: 'No expenses recorded in this period.',
+        noTaggedExpenses: 'No tagged expenses in this period.',
+        setCategoryBudgetsHint: 'Set category budgets in Settings to see spending forecasts.',
+        noFilteredTransactions: 'No transactions match the active search or filters.',
+        unknownCategory: 'Uncategorized',
+        pieChartView: 'Pie chart view',
+        barChartView: 'Bar chart view',
+        tableView: 'Table view',
+        cloudBackup: 'Cloud Backup',
+        currencyConverter: 'Currency Converter',
+        tags: 'Tags',
+        salaryPeriod: 'Salary Period',
+        autoBackup: 'Auto-Backup',
+        receiptScanner: 'Receipt Scanner',
+        reportsSnapshot: 'Reports Snapshot',
+        fullReport: 'Full Report',
+        startTracking: 'Start Tracking',
+        nextStep: 'Next',
+        backStep: 'Back',
+        skipTour: 'Skip tour',
+        activeStatus: 'Active',
+        onlineLabel: 'Online',
+        offlineLabel: 'Offline',
+        localModeShort: 'Local',
+        unsyncedShort: 'unsynced',
+        cloudAccountLabel: 'Cloud Account',
+        connectionLabel: 'Connection',
+        notSignedInShort: 'Not Signed In',
+        syncingConnecting: 'Connecting to cloud database...',
+        unsyncedSafeHint: 'Records are stored safely on your device and will sync when online.',
+        allSyncedHint: 'All device data matches the cloud database.',
+        localModeTitle: 'Local Mode',
+        localModeHint: 'Data is stored locally on this device. Sign in to enable multi-device cloud sync.',
     }
 };
 

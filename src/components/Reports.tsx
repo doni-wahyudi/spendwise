@@ -86,8 +86,8 @@ export default function Reports() {
 
     if (!transactions || !categories) {
         return (
-            <section className="settings-section">
-                <h3><FileText size={18} /> Reports</h3>
+            <section className="settings-section" aria-busy="true">
+                <h3><FileText size={18} aria-hidden="true" /> {t(language, 'reports')}</h3>
                 <div className="skeleton" style={{ height: 200 }} />
             </section>
         );
@@ -97,29 +97,32 @@ export default function Reports() {
         <section className="settings-section reports-section">
             <div className="section-header">
                 <h3>
-                    <FileText size={18} style={{ marginRight: 8, verticalAlign: 'middle' }} />
-                    Reports Snapshot
+                    <FileText size={18} aria-hidden="true" />
+                    {t(language, 'reportsSnapshot')}
                 </h3>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div className="section-header-actions">
                     <div className="period-toggle">
                         <button
+                            type="button"
                             className={period === 'monthly' ? 'active' : ''}
                             onClick={() => setPeriod('monthly')}
                         >
-                            Monthly
+                            {t(language, 'monthly')}
                         </button>
                         <button
+                            type="button"
                             className={period === 'yearly' ? 'active' : ''}
                             onClick={() => setPeriod('yearly')}
                         >
-                            Yearly
+                            {t(language, 'yearly')}
                         </button>
                     </div>
                     <button
+                        type="button"
                         className="open-full-report-action-btn"
                         onClick={() => setActiveTab('reports')}
                     >
-                        Full Report <ExternalLink size={13} />
+                        {t(language, 'fullReport')} <ExternalLink size={13} aria-hidden="true" />
                     </button>
                 </div>
             </div>
@@ -150,22 +153,24 @@ export default function Reports() {
                     {reportData.map(item => (
                         <li key={item.month} className="report-item">
                             <button
+                                type="button"
                                 className="report-header"
+                                aria-expanded={expandedMonth === item.month}
                                 onClick={() => setExpandedMonth(
                                     expandedMonth === item.month ? null : item.month
                                 )}
                             >
                                 <span className="period-label">{formatPeriodLabel(item.month)}</span>
                                 <div className="report-amounts">
-                                    <span className="income">+{formatCurrency(item.income)}</span>
-                                    <span className="expense">-{formatCurrency(item.expense)}</span>
-                                    {expandedMonth === item.month ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                                    <span className="income card-value">+{formatCurrency(item.income)}</span>
+                                    <span className="expense card-value">-{formatCurrency(item.expense)}</span>
+                                    {expandedMonth === item.month ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
                                 </div>
                             </button>
 
                             {expandedMonth === item.month && (
                                 <div className="report-detail">
-                                    <h5>{t(language, 'topExpenses')}</h5>
+                                    <h4>{t(language, 'topExpenses')}</h4>
                                     {Object.entries(item.categories)
                                         .sort(([, a], [, b]) => b - a)
                                         .slice(0, 5)

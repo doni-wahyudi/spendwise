@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
+import { useStore } from '../store/useStore';
 import { formatCurrency } from '../utils/currency';
-import { TrendingUp, TrendingDown, AlertCircle, Sparkles, ArrowUp, ArrowDown } from 'lucide-react';
+import { t } from '../i18n/translations';
+import { TrendingUp, TrendingDown, AlertCircle, Lightbulb, ArrowUp, ArrowDown } from 'lucide-react';
 
 interface Insight {
     type: 'positive' | 'negative' | 'neutral';
@@ -11,6 +13,7 @@ interface Insight {
 }
 
 export default function SpendingInsights() {
+    const { language } = useStore();
     const transactions = useLiveQuery(() => db.transactions.toArray());
     const categories = useLiveQuery(() => db.categories.toArray());
 
@@ -23,38 +26,38 @@ export default function SpendingInsights() {
             ? `${now.getFullYear() - 1}-12`
             : `${now.getFullYear()}-${String(now.getMonth()).padStart(2, '0')}`;
 
-        // Get transactions for this and last month
         const thisMonthTxs = transactions.filter(tx => tx.date.startsWith(thisMonth));
         const lastMonthTxs = transactions.filter(tx => tx.date.startsWith(lastMonth));
 
         const thisMonthExpense = thisMonthTxs.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
         const lastMonthExpense = lastMonthTxs.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
-
         const thisMonthIncome = thisMonthTxs.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
 
         const result: Insight[] = [];
 
-        // Expense comparison
         if (lastMonthExpense > 0) {
             const expenseChange = ((thisMonthExpense - lastMonthExpense) / lastMonthExpense) * 100;
             if (Math.abs(expenseChange) >= 10) {
                 if (expenseChange > 0) {
                     result.push({
                         type: 'negative',
-                        icon: <ArrowUp size={16} />,
-                        message: `Spending up ${expenseChange.toFixed(0)}% vs last month`
+                        icon: <ArrowUp size={16} aria-hidden="true" />,
+                        message: language === 'id'
+                            ? `Pengeluaran naik ${expenseChange.toFixed(0)}% dibanding bulan lalu`
+                            : `Spending up ${expenseChange.toFixed(0)}% vs last month`
                     });
                 } else {
                     result.push({
                         type: 'positive',
-                        icon: <ArrowDown size={16} />,
-                        message: `Spending down ${Math.abs(expenseChange).toFixed(0)}% vs last month`
+                        icon: <ArrowDown size={16} aria-hidden="true" />,
+                        message: language === 'id'
+                            ? `Pengeluaran turun ${Math.abs(expenseChange).toFixed(0)}% dibanding bulan lalu`
+                            : `Spending down ${Math.abs(expenseChange).toFixed(0)}% vs last month`
                     });
                 }
             }
         }
 
-        // Top spending category this month
         const categorySpending: Record<number, number> = {};
         thisMonthTxs.filter(tx => tx.type === 'expense').forEach(tx => {
             categorySpending[tx.categoryId] = (categorySpending[tx.categoryId] || 0) + tx.amount;
@@ -69,31 +72,35 @@ export default function SpendingInsights() {
             if (category) {
                 result.push({
                     type: 'neutral',
-                    icon: <AlertCircle size={16} />,
-                    message: `Biggest spend: ${category.name} (${formatCurrency(amount)})`
+                    icon: <AlertCircle size={16} aria-hidden="true" />,
+                    message: language === 'id'
+                        ? `Pengeluaran terbesar: ${category.name} (${formatCurrency(amount)})`
+                        : `Biggest spend: ${category.name} (${formatCurrency(amount)})`
                 });
             }
         }
 
-        // Savings rate
         if (thisMonthIncome > 0) {
             const savingsRate = ((thisMonthIncome - thisMonthExpense) / thisMonthIncome) * 100;
             if (savingsRate >= 20) {
                 result.push({
                     type: 'positive',
-                    icon: <TrendingUp size={16} />,
-                    message: `Great! Saving ${savingsRate.toFixed(0)}% of income`
+                    icon: <TrendingUp size={16} aria-hidden="true" />,
+                    message: language === 'id'
+                        ? `Menabung ${savingsRate.toFixed(0)}% dari pemasukan bulan ini`
+                        : `Saving ${savingsRate.toFixed(0)}% of income this month`
                 });
             } else if (savingsRate < 0) {
                 result.push({
                     type: 'negative',
-                    icon: <TrendingDown size={16} />,
-                    message: `Spending exceeds income by ${formatCurrency(Math.abs(thisMonthIncome - thisMonthExpense))}`
+                    icon: <TrendingDown size={16} aria-hidden="true" />,
+                    message: language === 'id'
+                        ? `Pengeluaran melebihi pemasukan sebesar ${formatCurrency(Math.abs(thisMonthIncome - thisMonthExpense))}`
+                        : `Spending exceeds income by ${formatCurrency(Math.abs(thisMonthIncome - thisMonthExpense))}`
                 });
             }
         }
 
-        // Unusual spending detection
         const avgDailySpend = lastMonthExpense / 30;
         const daysInMonth = now.getDate();
         const projectedSpend = (thisMonthExpense / daysInMonth) * 30;
@@ -101,27 +108,25 @@ export default function SpendingInsights() {
         if (avgDailySpend > 0 && projectedSpend > lastMonthExpense * 1.3) {
             result.push({
                 type: 'negative',
-                icon: <AlertCircle size={16} />,
-                message: `On track to exceed last month by ${((projectedSpend / lastMonthExpense - 1) * 100).toFixed(0)}%`
+                icon: <AlertCircle size={16} aria-hidden="true" />,
+                message: language === 'id'
+                    ? `Proyeksi bulan ini ${((projectedSpend / lastMonthExpense - 1) * 100).toFixed(0)}% lebih tinggi dari bulan lalu`
+                    : `On track to exceed last month by ${((projectedSpend / lastMonthExpense - 1) * 100).toFixed(0)}%`
             });
         }
 
-        return result.slice(0, 3); // Max 3 insights
-    }, [transactions, categories]);
+        return result.slice(0, 3);
+    }, [transactions, categories, language]);
 
-    if (!transactions || !categories) {
+    if (!transactions || !categories || transactions.length < 5 || insights.length === 0) {
         return null;
     }
 
-    if (transactions.length < 5 || insights.length === 0) {
-        return null; // Not enough data for meaningful insights
-    }
-
     return (
-        <div className="spending-insights">
+        <section className="spending-insights" aria-label={t(language, 'insights')}>
             <h3>
-                <Sparkles size={16} style={{ marginRight: 6 }} />
-                Insights
+                <Lightbulb size={16} aria-hidden="true" />
+                {t(language, 'insights')}
             </h3>
             <ul className="insights-list">
                 {insights.map((insight, i) => (
@@ -131,6 +136,6 @@ export default function SpendingInsights() {
                     </li>
                 ))}
             </ul>
-        </div>
+        </section>
     );
 }

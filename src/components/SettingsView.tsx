@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Category } from '../db/db';
 import { useStore } from '../store/useStore';
 import { useToast } from '../store/useToast';
-import { Download, Plus, Trash2, Pencil, X, Calendar, AlertTriangle, Palette, Database, Sparkles, FolderOpen, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { Download, Plus, Trash2, Pencil, X, Calendar, AlertTriangle, Palette, Database, SlidersHorizontal, FolderOpen, ChevronUp, ChevronDown, Eye, EyeOff, Cloud, Camera, RefreshCw } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatCurrency, formatNumber, parseFormattedNumber } from '../utils/currency';
 import { formatLocalDate } from '../utils/dateUtils';
 import RecurringManager from './RecurringManager';
@@ -216,9 +217,11 @@ export default function SettingsView() {
     const incomeCategories = filteredCategories.filter(c => c.type === 'income' || c.type === 'both');
     const hiddenCatCount = useMemo(() => categories?.filter(c => c.isHidden).length || 0, [categories]);
 
+    useEscapeKey(Boolean(editingCategory), () => setEditingCategory(null));
+
     if (!categories) {
         return (
-            <div className="settings-view">
+            <div className="settings-view" aria-busy="true">
                 <div className="settings-section skeleton" />
             </div>
         );
@@ -226,22 +229,45 @@ export default function SettingsView() {
 
     return (
         <div className="settings-view tabbed">
-            {/* Tab Navigation */}
-            <div className="settings-tabs">
-                <button className={activeTab === 'appearance' ? 'active' : ''} onClick={() => setActiveTab('appearance')}>
-                    <Palette size={16} />
+            <div className="settings-tabs" role="tablist" aria-label={t(language, 'settings')}>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'appearance'}
+                    className={activeTab === 'appearance' ? 'active' : ''}
+                    onClick={() => setActiveTab('appearance')}
+                >
+                    <Palette size={16} aria-hidden="true" />
                     <span>{t(language, 'appearance')}</span>
                 </button>
-                <button className={activeTab === 'features' ? 'active' : ''} onClick={() => setActiveTab('features')}>
-                    <Sparkles size={16} />
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'features'}
+                    className={activeTab === 'features' ? 'active' : ''}
+                    onClick={() => setActiveTab('features')}
+                >
+                    <SlidersHorizontal size={16} aria-hidden="true" />
                     <span>{t(language, 'features')}</span>
                 </button>
-                <button className={activeTab === 'data' ? 'active' : ''} onClick={() => setActiveTab('data')}>
-                    <Database size={16} />
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'data'}
+                    className={activeTab === 'data' ? 'active' : ''}
+                    onClick={() => setActiveTab('data')}
+                >
+                    <Database size={16} aria-hidden="true" />
                     <span>{t(language, 'data')}</span>
                 </button>
-                <button className={activeTab === 'categories' ? 'active' : ''} onClick={() => setActiveTab('categories')}>
-                    <FolderOpen size={16} />
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'categories'}
+                    className={activeTab === 'categories' ? 'active' : ''}
+                    onClick={() => setActiveTab('categories')}
+                >
+                    <FolderOpen size={16} aria-hidden="true" />
                     <span>{t(language, 'categories')}</span>
                 </button>
             </div>
@@ -411,44 +437,58 @@ export default function SettingsView() {
                                 </form>
                             )}
 
-                            {/* Edit Category Modal */}
                             {editingCategory && (
                                 <div className="modal-overlay" onClick={() => setEditingCategory(null)}>
-                                    <div className="modal-content compact" onClick={e => e.stopPropagation()}>
+                                    <div
+                                        className="modal-content compact"
+                                        role="dialog"
+                                        aria-modal="true"
+                                        aria-labelledby="edit-category-title"
+                                        onClick={e => e.stopPropagation()}
+                                    >
                                         <div className="modal-header">
-                                            <h3>{t(language, 'editCategory')}</h3>
-                                            <button onClick={() => setEditingCategory(null)} className="close-btn">
-                                                <X size={20} />
+                                            <h3 id="edit-category-title">{t(language, 'editCategory')}</h3>
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditingCategory(null)}
+                                                className="close-btn"
+                                                aria-label={t(language, 'close')}
+                                                title={t(language, 'close')}
+                                            >
+                                                <X size={20} aria-hidden="true" />
                                             </button>
                                         </div>
                                         <form onSubmit={handleSaveEditCategory} className="edit-category-form">
                                             <div className="form-group">
-                                                <label>{t(language, 'categoryName')}</label>
+                                                <label htmlFor="edit-cat-name">{t(language, 'categoryName')}</label>
                                                 <input
+                                                    id="edit-cat-name"
                                                     type="text"
                                                     value={editName}
                                                     onChange={(e) => setEditName(e.target.value)}
-                                                    placeholder="Category Name"
+                                                    placeholder={t(language, 'categoryName')}
                                                     required
                                                     className="form-input"
                                                 />
                                             </div>
                                             <div className="form-group">
-                                                <label>{t(language, 'type')}</label>
+                                                <label htmlFor="edit-cat-type">{t(language, 'type')}</label>
                                                 <select
+                                                    id="edit-cat-type"
                                                     value={editType}
                                                     onChange={(e) => setEditType(e.target.value as 'income' | 'expense' | 'both')}
                                                     className="form-select"
                                                 >
                                                     <option value="expense">{t(language, 'expense')}</option>
                                                     <option value="income">{t(language, 'income')}</option>
-                                                    <option value="both">Both (Income & Expense)</option>
+                                                    <option value="both">{language === 'id' ? 'Keduanya (Masuk & Keluar)' : 'Both (Income & Expense)'}</option>
                                                 </select>
                                             </div>
                                             <div className="form-group">
-                                                <label>{t(language, 'color')}</label>
+                                                <label htmlFor="edit-cat-color">{t(language, 'color')}</label>
                                                 <div className="color-picker-row">
                                                     <input
+                                                        id="edit-cat-color"
                                                         type="color"
                                                         value={editColor}
                                                         onChange={(e) => setEditColor(e.target.value)}
@@ -459,6 +499,8 @@ export default function SettingsView() {
                                                             <button
                                                                 key={c}
                                                                 type="button"
+                                                                aria-label={`${t(language, 'color')} ${c}`}
+                                                                aria-pressed={editColor === c}
                                                                 className={`color-dot-btn ${editColor === c ? 'active' : ''}`}
                                                                 style={{ backgroundColor: c }}
                                                                 onClick={() => setEditColor(c)}
@@ -469,10 +511,13 @@ export default function SettingsView() {
                                             </div>
                                             {editType !== 'income' && (
                                                 <div className="form-group">
-                                                    <label>Monthly Budget Limit (optional)</label>
+                                                    <label htmlFor="edit-cat-budget">
+                                                        {language === 'id' ? 'Batas Anggaran Bulanan (opsional)' : 'Monthly Budget Limit (optional)'}
+                                                    </label>
                                                     <div className="input-prefix-wrapper">
                                                         <span className="input-prefix">Rp</span>
                                                         <input
+                                                            id="edit-cat-budget"
                                                             type="text"
                                                             inputMode="numeric"
                                                             placeholder="0"
@@ -493,7 +538,8 @@ export default function SettingsView() {
                                                         checked={editHidden}
                                                         onChange={e => setEditHidden(e.target.checked)}
                                                     />
-                                                    <span>👁️ {t(language, 'hideCategory')}</span>
+                                                    <EyeOff size={14} aria-hidden="true" />
+                                                    <span>{t(language, 'hideCategory')}</span>
                                                 </label>
                                             </div>
                                             <div className="modal-actions">
@@ -510,8 +556,8 @@ export default function SettingsView() {
                             )}
 
                             {categories && categories.length === 0 && (
-                                <div className="empty-categories-banner" style={{ textAlign: 'center', padding: '2rem 1rem', background: 'var(--card-bg, rgba(255,255,255,0.05))', borderRadius: '12px', border: '1px dashed var(--border-color, #444)', margin: '1rem 0' }}>
-                                    <p style={{ marginBottom: '1rem', color: 'var(--text-secondary, #aaa)' }}>
+                                <div className="empty-state-box">
+                                    <p>
                                         {language === 'id' ? 'Belum ada kategori yang tersimpan.' : 'No categories found.'}
                                     </p>
                                     <button
@@ -519,10 +565,10 @@ export default function SettingsView() {
                                         className="submit-btn small"
                                         onClick={async () => {
                                             await seedDatabase();
-                                            addToast(language === 'id' ? 'Kategori bawaan dipulihkan ✓' : 'Default categories restored ✓', 'success');
+                                            addToast(language === 'id' ? 'Kategori bawaan dipulihkan' : 'Default categories restored', 'success');
                                         }}
                                     >
-                                        🔄 {language === 'id' ? 'Pulihkan Kategori Bawaan' : 'Restore Default Categories'}
+                                        <RefreshCw size={14} aria-hidden="true" /> {language === 'id' ? 'Pulihkan Kategori Bawaan' : 'Restore Default Categories'}
                                     </button>
                                 </div>
                             )}
@@ -672,7 +718,7 @@ export default function SettingsView() {
 
 // Salary Day Setting Component
 function SalaryDaySetting() {
-    const { salaryDay, setSalaryDay } = useStore();
+    const { salaryDay, setSalaryDay, language } = useStore();
     const [showDayGrid, setShowDayGrid] = useState(false);
 
     const QUICK_PRESETS = [1, 15, 20, 25, 28, 31];
@@ -693,34 +739,38 @@ function SalaryDaySetting() {
     return (
         <section className="settings-section salary-day-section">
             <div className="section-header">
-                <h3>💰 Salary Period</h3>
-                <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 500 }}>✓ DB Synced</span>
+                <h3><Calendar size={18} aria-hidden="true" /> {t(language, 'salaryPeriod')}</h3>
+                <span className="inline-badge-success">{language === 'id' ? 'Tersinkron' : 'DB Synced'}</span>
             </div>
             <p className="settings-description">
-                Select the day of the month your salary is received to align your spending period.
+                {language === 'id'
+                    ? 'Pilih tanggal gajian bulanan untuk menyelaraskan periode pengeluaran Anda.'
+                    : 'Select the day of the month your salary is received to align your spending period.'}
             </p>
 
             <div className="salary-picker-container">
-                {/* Stepper + Select Picker */}
                 <div className="salary-stepper">
                     <button
                         type="button"
                         onClick={handlePrevDay}
                         className="stepper-btn"
-                        title="Previous Day"
+                        title={language === 'id' ? 'Tanggal Sebelumnya' : 'Previous Day'}
+                        aria-label={language === 'id' ? 'Tanggal Sebelumnya' : 'Previous Day'}
                     >
                         −
                     </button>
 
                     <div className="salary-select-wrapper">
+                        <label htmlFor="salary-day-select" className="sr-only">{t(language, 'salaryPeriod')}</label>
                         <select
+                            id="salary-day-select"
                             value={salaryDay}
                             onChange={(e) => handleSelectDay(Number(e.target.value))}
                             className="salary-dropdown-picker"
                         >
                             {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                                 <option key={day} value={day}>
-                                    Day {day} {day === 1 ? '(1st)' : day === 25 ? '(25th - Popular)' : ''}
+                                    {language === 'id' ? `Tanggal ${day}` : `Day ${day}`}
                                 </option>
                             ))}
                         </select>
@@ -730,15 +780,15 @@ function SalaryDaySetting() {
                         type="button"
                         onClick={handleNextDay}
                         className="stepper-btn"
-                        title="Next Day"
+                        title={language === 'id' ? 'Tanggal Berikutnya' : 'Next Day'}
+                        aria-label={language === 'id' ? 'Tanggal Berikutnya' : 'Next Day'}
                     >
                         +
                     </button>
                 </div>
 
-                {/* Quick Presets */}
                 <div className="salary-presets">
-                    <span className="presets-label">Quick select:</span>
+                    <span className="presets-label">{language === 'id' ? 'Pilihan cepat:' : 'Quick select:'}</span>
                     <div className="preset-chips">
                         {QUICK_PRESETS.map((day) => (
                             <button
@@ -747,20 +797,21 @@ function SalaryDaySetting() {
                                 className={`preset-chip ${salaryDay === day ? 'active' : ''}`}
                                 onClick={() => handleSelectDay(day)}
                             >
-                                Day {day}
+                                {language === 'id' ? `Tgl ${day}` : `Day ${day}`}
                             </button>
                         ))}
                     </div>
                 </div>
 
-                {/* Day Grid Toggle */}
                 <button
                     type="button"
                     className="toggle-grid-btn"
                     onClick={() => setShowDayGrid(!showDayGrid)}
                 >
-                    <Calendar size={14} />
-                    {showDayGrid ? 'Hide Day Grid' : 'Show All 31 Days'}
+                    <Calendar size={14} aria-hidden="true" />
+                    {showDayGrid
+                        ? (language === 'id' ? 'Sembunyikan Kalender Tanggal' : 'Hide Day Grid')
+                        : (language === 'id' ? 'Tampilkan Semua 31 Tanggal' : 'Show All 31 Days')}
                 </button>
 
                 {showDayGrid && (
@@ -784,18 +835,21 @@ function SalaryDaySetting() {
 
 // Auto-Backup Setting Component
 function AutoBackupSetting() {
-    const { autoBackupEnabled, autoBackupTime, setAutoBackupEnabled, setAutoBackupTime } = useStore();
+    const { autoBackupEnabled, autoBackupTime, setAutoBackupEnabled, setAutoBackupTime, language } = useStore();
 
     return (
         <section className="settings-section">
-            <h3>☁️ Auto-Backup</h3>
+            <h3><Cloud size={18} aria-hidden="true" /> {t(language, 'autoBackup')}</h3>
             <p className="settings-description">
-                Automatically backup your data at a scheduled time (works while app is open).
+                {language === 'id'
+                    ? 'Cadangkan data secara otomatis pada jadwal harian saat aplikasi terbuka.'
+                    : 'Automatically back up your data at a scheduled time while the app is open.'}
             </p>
             <div className="setting-row">
-                <label>Enable Auto-Backup</label>
+                <label htmlFor="auto-backup-toggle">{language === 'id' ? 'Aktifkan Cadangan Otomatis' : 'Enable Auto-Backup'}</label>
                 <label className="toggle-switch">
                     <input
+                        id="auto-backup-toggle"
                         type="checkbox"
                         checked={autoBackupEnabled}
                         onChange={(e) => setAutoBackupEnabled(e.target.checked)}
@@ -805,8 +859,9 @@ function AutoBackupSetting() {
             </div>
             {autoBackupEnabled && (
                 <div className="setting-row">
-                    <label>Backup Time</label>
+                    <label htmlFor="auto-backup-time">{language === 'id' ? 'Waktu Cadangan' : 'Backup Time'}</label>
                     <input
+                        id="auto-backup-time"
                         type="time"
                         value={autoBackupTime}
                         onChange={(e) => setAutoBackupTime(e.target.value)}
@@ -818,23 +873,23 @@ function AutoBackupSetting() {
     );
 }
 
-// AI Receipt Scanner Setting Component
+// Receipt Scanner Setting Component
 function AIReceiptSetting() {
-    const { aiProvider, aiApiKey, aiModel, openaiBaseUrl, cachedModels, setAiProvider, setAiApiKey, setAiModel, setOpenaiBaseUrl, setCachedModels } = useStore();
+    const { aiProvider, aiApiKey, aiModel, openaiBaseUrl, cachedModels, setAiProvider, setAiApiKey, setAiModel, setOpenaiBaseUrl, setCachedModels, language } = useStore();
+    const { addToast } = useToast();
     const [showKey, setShowKey] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
-    // Available vision models for each provider
     const AI_MODELS = {
         openai: [
-            { id: 'gpt-5', name: 'GPT-5 (Latest)' },
-            { id: 'o4-mini', name: 'o4-mini (Fast Reasoning)' },
+            { id: 'gpt-5', name: 'GPT-5' },
+            { id: 'o4-mini', name: 'o4-mini' },
             { id: 'gpt-4o', name: 'GPT-4o' },
             { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
             { id: 'gpt-4-turbo', name: 'GPT-4 Turbo' },
         ],
         gemini: [
-            { id: 'gemini-3-flash', name: 'Gemini 3 Flash (Latest)' },
+            { id: 'gemini-3-flash', name: 'Gemini 3 Flash' },
             { id: 'gemini-3-pro', name: 'Gemini 3 Pro' },
             { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' },
             { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
@@ -842,14 +897,13 @@ function AIReceiptSetting() {
         ]
     };
 
-    // Use cached models if available, otherwise use defaults
     const availableModels = cachedModels[aiProvider]?.length > 0
         ? cachedModels[aiProvider]
         : AI_MODELS[aiProvider];
 
     const handleRefreshModels = async () => {
         if (!aiApiKey) {
-            alert('Please enter an API key first');
+            addToast(language === 'id' ? 'Masukkan API key terlebih dahulu.' : 'Enter an API key first.', 'error');
             return;
         }
         setIsLoading(true);
@@ -860,9 +914,10 @@ function AIReceiptSetting() {
             if (!models.find(m => m.id === aiModel)) {
                 setAiModel(models[0]?.id || '');
             }
+            addToast(language === 'id' ? 'Daftar model diperbarui.' : 'Available models refreshed.', 'success');
         } catch (error) {
             console.error('Failed to fetch models:', error);
-            alert('Failed to fetch models. Check your API key.');
+            addToast(language === 'id' ? 'Gagal memuat daftar model. Periksa API key Anda.' : 'Failed to fetch models. Check your API key.', 'error');
         } finally {
             setIsLoading(false);
         }
@@ -870,13 +925,16 @@ function AIReceiptSetting() {
 
     return (
         <section className="settings-section">
-            <h3>📷 AI Receipt Scanner</h3>
+            <h3><Camera size={18} aria-hidden="true" /> {t(language, 'receiptScanner')}</h3>
             <p className="settings-description">
-                Use AI to automatically extract transaction data from receipt photos.
+                {language === 'id'
+                    ? 'Ekstrak nominal, tanggal, dan catatan transaksi dari foto struk.'
+                    : 'Extract transaction amounts, dates, and notes from receipt photos.'}
             </p>
             <div className="setting-row">
-                <label>AI Provider</label>
+                <label htmlFor="ai-provider-select">{language === 'id' ? 'Penyedia' : 'Provider'}</label>
                 <select
+                    id="ai-provider-select"
                     value={aiProvider}
                     onChange={(e) => setAiProvider(e.target.value as 'openai' | 'gemini')}
                     className="ai-provider-select"
@@ -886,9 +944,10 @@ function AIReceiptSetting() {
                 </select>
             </div>
             <div className="setting-row">
-                <label>Model</label>
+                <label htmlFor="ai-model-select">Model</label>
                 <div className="model-select-wrapper">
                     <select
+                        id="ai-model-select"
                         value={aiModel}
                         onChange={(e) => setAiModel(e.target.value)}
                         className="ai-provider-select"
@@ -902,35 +961,40 @@ function AIReceiptSetting() {
                         onClick={handleRefreshModels}
                         disabled={isLoading || !aiApiKey}
                         className="refresh-models-btn"
-                        title="Refresh available models from API"
+                        title={language === 'id' ? 'Muat ulang daftar model' : 'Refresh available models'}
+                        aria-label={language === 'id' ? 'Muat ulang daftar model' : 'Refresh available models'}
                     >
-                        {isLoading ? '⏳' : '🔄'}
+                        <RefreshCw size={15} className={isLoading ? 'spin' : ''} aria-hidden="true" />
                     </button>
                 </div>
             </div>
             <div className="setting-row api-key-row">
-                <label>API Key</label>
+                <label htmlFor="ai-api-key-input">API Key</label>
                 <div className="api-key-input-wrapper">
                     <input
+                        id="ai-api-key-input"
                         type={showKey ? 'text' : 'password'}
                         value={aiApiKey}
                         onChange={(e) => setAiApiKey(e.target.value)}
-                        placeholder={`Enter ${aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'} API key`}
+                        placeholder={language === 'id' ? `Masukkan API key ${aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'}` : `Enter ${aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'} API key`}
                         className="api-key-input"
                     />
                     <button
                         type="button"
                         onClick={() => setShowKey(!showKey)}
                         className="toggle-key-btn"
+                        aria-label={showKey ? (language === 'id' ? 'Sembunyikan API key' : 'Hide API key') : (language === 'id' ? 'Tampilkan API key' : 'Show API key')}
+                        title={showKey ? (language === 'id' ? 'Sembunyikan API key' : 'Hide API key') : (language === 'id' ? 'Tampilkan API key' : 'Show API key')}
                     >
-                        {showKey ? '🙈' : '👁️'}
+                        {showKey ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                     </button>
                 </div>
             </div>
             {aiProvider === 'openai' && (
                 <div className="setting-row api-key-row">
-                    <label>Base URL</label>
+                    <label htmlFor="ai-base-url-input">Base URL</label>
                     <input
+                        id="ai-base-url-input"
                         type="text"
                         value={openaiBaseUrl}
                         onChange={(e) => setOpenaiBaseUrl(e.target.value)}
@@ -941,8 +1005,8 @@ function AIReceiptSetting() {
             )}
             <p className="settings-hint">
                 {aiProvider === 'gemini'
-                    ? 'Get your API key from Google AI Studio'
-                    : 'Get your API key from OpenAI Platform'}
+                    ? (language === 'id' ? 'Dapatkan API key dari Google AI Studio' : 'Get your API key from Google AI Studio')
+                    : (language === 'id' ? 'Dapatkan API key dari OpenAI Platform' : 'Get your API key from OpenAI Platform')}
             </p>
         </section>
     );

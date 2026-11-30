@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useSyncStatus } from '../hooks/useSyncStatus';
 import { useStore } from '../store/useStore';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
     Cloud,
     CloudOff,
@@ -10,8 +11,7 @@ import {
     AlertCircle,
     X,
     Database,
-    LogIn,
-    ArrowRight
+    LogIn
 } from 'lucide-react';
 import { t } from '../i18n/translations';
 
@@ -31,9 +31,11 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
 
     const { language } = useStore();
     const [showModal, setShowModal] = useState(false);
+    const [syncErr, setSyncErr] = useState<string | null>(null);
     const modalRef = useRef<HTMLDivElement>(null);
 
-    // Close on click outside if modal is open
+    useEscapeKey(showModal, () => setShowModal(false));
+
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
@@ -46,7 +48,15 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [showModal]);
 
-    // Format last sync time nicely
+    const handleManualSync = async () => {
+        setSyncErr(null);
+        try {
+            await syncNow(true);
+        } catch (err) {
+            setSyncErr(err instanceof Error ? err.message : t(language, 'syncError'));
+        }
+    };
+
     const formattedLastSync = lastSyncTime
         ? new Date(lastSyncTime).toLocaleTimeString(language === 'id' ? 'id-ID' : 'en-US', {
               hour: '2-digit',
@@ -55,16 +65,17 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
           })
         : null;
 
-    // Get badge visual styling
     const renderBadge = () => {
         if (isSyncing) {
             return (
                 <button
+                    type="button"
                     className="sync-badge syncing"
                     onClick={() => setShowModal(true)}
                     title={t(language, 'syncing')}
+                    aria-label={t(language, 'syncing')}
                 >
-                    <RefreshCw size={13} className="spin" />
+                    <RefreshCw size={13} className="spin" aria-hidden="true" />
                     <span className="sync-badge-text">{t(language, 'syncing')}</span>
                 </button>
             );
@@ -73,12 +84,13 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
         if (!isOnline) {
             return (
                 <button
+                    type="button"
                     className="sync-badge offline"
                     onClick={() => setShowModal(true)}
                     title={t(language, 'offlineMode')}
                 >
-                    <WifiOff size={13} />
-                    <span className="sync-badge-text">Offline</span>
+                    <WifiOff size={13} aria-hidden="true" />
+                    <span className="sync-badge-text">{t(language, 'offlineLabel')}</span>
                     {pendingCount > 0 && <span className="sync-count-pill">{pendingCount}</span>}
                 </button>
             );
@@ -87,13 +99,14 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
         if (pendingCount > 0) {
             return (
                 <button
+                    type="button"
                     className="sync-badge pending"
                     onClick={() => setShowModal(true)}
                     title={`${pendingCount} ${t(language, 'recordsUnsynced')}`}
                 >
-                    <CloudOff size={13} />
+                    <CloudOff size={13} aria-hidden="true" />
                     <span className="sync-badge-text">
-                        {pendingCount} {language === 'id' ? 'belum sync' : 'unsynced'}
+                        {pendingCount} {t(language, 'unsyncedShort')}
                     </span>
                     <span className="sync-count-pill warning">{pendingCount}</span>
                 </button>
@@ -103,12 +116,13 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
         if (user) {
             return (
                 <button
+                    type="button"
                     className="sync-badge synced"
                     onClick={() => setShowModal(true)}
                     title={t(language, 'allSynced')}
                 >
-                    <Check size={13} />
-                    <Cloud size={13} />
+                    <Check size={13} aria-hidden="true" />
+                    <Cloud size={13} aria-hidden="true" />
                     <span className="sync-badge-text">{t(language, 'allSynced')}</span>
                 </button>
             );
@@ -116,12 +130,13 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
 
         return (
             <button
+                type="button"
                 className="sync-badge local"
                 onClick={() => setShowModal(true)}
                 title={t(language, 'notSignedIn')}
             >
-                <Cloud size={13} />
-                <span className="sync-badge-text">{language === 'id' ? 'Lokal' : 'Local'}</span>
+                <Cloud size={13} aria-hidden="true" />
+                <span className="sync-badge-text">{t(language, 'localModeShort')}</span>
             </button>
         );
     };
@@ -132,33 +147,44 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
 
             {showModal && (
                 <div className="modal-overlay sync-modal-overlay">
-                    <div className="modal-content sync-detail-modal" ref={modalRef}>
+                    <div
+                        className="modal-content sync-detail-modal"
+                        ref={modalRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="sync-modal-title"
+                    >
                         <div className="modal-header">
-                            <h3>
-                                <Cloud size={18} /> {t(language, 'syncDetails')}
+                            <h3 id="sync-modal-title">
+                                <Cloud size={18} aria-hidden="true" /> {t(language, 'syncDetails')}
                             </h3>
-                            <button onClick={() => setShowModal(false)}>
-                                <X size={18} />
+                            <button
+                                type="button"
+                                onClick={() => setShowModal(false)}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={18} aria-hidden="true" />
                             </button>
                         </div>
 
                         <div className="sync-detail-body">
-                            {/* User Account / Connection State */}
                             <div className="sync-info-card">
                                 <div className="sync-info-row">
                                     <span className="sync-info-label">
-                                        {language === 'id' ? 'Akun Cloud:' : 'Cloud Account:'}
+                                        {t(language, 'cloudAccountLabel')}:
                                     </span>
                                     <span className="sync-info-val highlight">
-                                        {user ? user.email : (language === 'id' ? 'Belum Masuk' : 'Not Signed In')}
+                                        {user ? user.email : t(language, 'notSignedInShort')}
                                     </span>
                                 </div>
                                 <div className="sync-info-row">
                                     <span className="sync-info-label">
-                                        {language === 'id' ? 'Koneksi:' : 'Connection:'}
+                                        {t(language, 'connectionLabel')}:
                                     </span>
                                     <span className={`sync-info-val ${isOnline ? 'online' : 'offline'}`}>
-                                        {isOnline ? '🟢 Online' : '🔴 Offline'}
+                                        <span className={`status-dot ${isOnline ? 'online' : 'offline'}`} aria-hidden="true" />
+                                        {isOnline ? t(language, 'onlineLabel') : t(language, 'offlineLabel')}
                                     </span>
                                 </div>
                                 {formattedLastSync && (
@@ -169,67 +195,59 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
                                 )}
                             </div>
 
-                            {/* Sync Status Status Box */}
+                            {syncErr && (
+                                <div className="form-error" role="alert">
+                                    {syncErr}
+                                </div>
+                            )}
+
                             <div className={`sync-status-box ${pendingCount > 0 ? 'warning' : user ? 'success' : 'info'}`}>
                                 {isSyncing ? (
                                     <div className="sync-status-text">
-                                        <RefreshCw size={20} className="spin icon-sync" />
+                                        <RefreshCw size={20} className="spin icon-sync" aria-hidden="true" />
                                         <div>
                                             <strong>{t(language, 'syncing')}</strong>
-                                            <p>{language === 'id' ? 'Sedang menghubungkan ke Supabase...' : 'Connecting to Supabase...'}</p>
+                                            <p>{t(language, 'syncingConnecting')}</p>
                                         </div>
                                     </div>
                                 ) : pendingCount > 0 ? (
                                     <div className="sync-status-text">
-                                        <AlertCircle size={20} className="icon-warning" />
+                                        <AlertCircle size={20} className="icon-warning" aria-hidden="true" />
                                         <div>
                                             <strong>
                                                 {pendingCount} {t(language, 'recordsUnsynced')}
                                             </strong>
-                                            <p>
-                                                {language === 'id'
-                                                    ? 'Catatan tersimpan aman di perangkat dan akan disinkronkan saat online.'
-                                                    : 'Records are stored safely on your device and will sync when online.'}
-                                            </p>
+                                            <p>{t(language, 'unsyncedSafeHint')}</p>
                                         </div>
                                     </div>
                                 ) : user ? (
                                     <div className="sync-status-text">
-                                        <Check size={20} className="icon-success" />
+                                        <Check size={20} className="icon-success" aria-hidden="true" />
                                         <div>
                                             <strong>{t(language, 'allSynced')}</strong>
-                                            <p>
-                                                {language === 'id'
-                                                    ? 'Semua data di perangkat cocok dengan database cloud.'
-                                                    : 'All device data matches the cloud database.'}
-                                            </p>
+                                            <p>{t(language, 'allSyncedHint')}</p>
                                         </div>
                                     </div>
                                 ) : (
                                     <div className="sync-status-text">
-                                        <Database size={20} className="icon-info" />
+                                        <Database size={20} className="icon-info" aria-hidden="true" />
                                         <div>
-                                            <strong>{language === 'id' ? 'Mode Offline / Lokal' : 'Offline / Local Mode'}</strong>
-                                            <p>
-                                                {language === 'id'
-                                                    ? 'Data disimpan secara lokal di browser. Masuk untuk mengaktifkan sinkronisasi otomatis multi-perangkat.'
-                                                    : 'Data is stored locally in browser. Sign in to enable multi-device cloud sync.'}
-                                            </p>
+                                            <strong>{t(language, 'localModeTitle')}</strong>
+                                            <p>{t(language, 'localModeHint')}</p>
                                         </div>
                                     </div>
                                 )}
                             </div>
 
-                            {/* Actions */}
                             <div className="sync-modal-actions">
                                 {user ? (
                                     <button
                                         type="button"
                                         className="sync-action-btn primary"
-                                        onClick={() => syncNow(true)}
+                                        onClick={handleManualSync}
                                         disabled={isSyncing || !isOnline}
                                     >
-                                        <RefreshCw size={15} className={isSyncing ? 'spin' : ''} />
+                                        <RefreshCw size={15} className={isSyncing ? 'spin' : ''} aria-hidden="true" />
                                         <span>{isSyncing ? t(language, 'syncing') : t(language, 'syncNow')}</span>
                                     </button>
                                 ) : (
@@ -241,9 +259,8 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
                                             onOpenSettings?.();
                                         }}
                                     >
-                                        <LogIn size={15} />
+                                        <LogIn size={15} aria-hidden="true" />
                                         <span>{t(language, 'openCloudSettings')}</span>
-                                        <ArrowRight size={14} />
                                     </button>
                                 )}
                             </div>

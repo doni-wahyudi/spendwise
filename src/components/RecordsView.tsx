@@ -11,7 +11,7 @@ import { t } from '../i18n/translations';
 type Period = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export default function RecordsView() {
-    const { deleteTransaction, setEditingTransaction, addTransaction, searchFilter, language } = useStore();
+    const { deleteTransaction, setEditingTransaction, addTransaction, searchFilter, clearSearchFilter, language } = useStore();
     const locale = language === 'id' ? 'id-ID' : 'en-US';
     const [period, setPeriod] = useState<Period>('daily');
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -148,9 +148,22 @@ export default function RecordsView() {
         }
     };
 
+    const hasActiveSearch = Boolean(
+        searchFilter.searchText ||
+        searchFilter.categoryId ||
+        searchFilter.type !== 'all' ||
+        searchFilter.tag
+    );
+
     if (!transactions || !categories) {
         return (
-            <div className="records-view">
+            <div className="records-view" aria-busy="true">
+                <div className="screen-header">
+                    <div className="screen-header-text">
+                        <h2 className="screen-title">{t(language, 'records')}</h2>
+                        <p className="screen-subtitle">{t(language, 'recordsSubtitle')}</p>
+                    </div>
+                </div>
                 <div className="skeleton" style={{ height: 200 }} />
             </div>
         );
@@ -158,12 +171,20 @@ export default function RecordsView() {
 
     return (
         <div className="records-view">
-            {/* Period Selector */}
-            <div className="period-selector">
+            <div className="screen-header">
+                <div className="screen-header-text">
+                    <h2 className="screen-title">{t(language, 'records')}</h2>
+                    <p className="screen-subtitle">{t(language, 'recordsSubtitle')}</p>
+                </div>
+            </div>
+
+            <div className="period-selector" role="group" aria-label={t(language, 'customPeriod')}>
                 {(['daily', 'weekly', 'monthly', 'yearly'] as Period[]).map(p => (
                     <button
                         key={p}
+                        type="button"
                         className={period === p ? 'active' : ''}
+                        aria-pressed={period === p}
                         onClick={() => setPeriod(p)}
                     >
                         {t(language, p as 'daily' | 'weekly' | 'monthly' | 'yearly')}
@@ -171,21 +192,31 @@ export default function RecordsView() {
                 ))}
             </div>
 
-            {/* Navigation */}
             <div className="period-nav">
-                <button onClick={() => navigate(-1)} className="nav-arrow">
-                    <ChevronLeft size={20} />
+                <button
+                    type="button"
+                    onClick={() => navigate(-1)}
+                    className="nav-arrow"
+                    title={t(language, 'previous')}
+                    aria-label={t(language, 'previous')}
+                >
+                    <ChevronLeft size={20} aria-hidden="true" />
                 </button>
                 <div className="period-info">
                     <span className="period-label">{label}</span>
-                    <button onClick={goToToday} className="today-btn">{t(language, 'today')}</button>
+                    <button type="button" onClick={goToToday} className="today-btn">{t(language, 'today')}</button>
                 </div>
-                <button onClick={() => navigate(1)} className="nav-arrow">
-                    <ChevronRight size={20} />
+                <button
+                    type="button"
+                    onClick={() => navigate(1)}
+                    className="nav-arrow"
+                    title={t(language, 'next')}
+                    aria-label={t(language, 'next')}
+                >
+                    <ChevronRight size={20} aria-hidden="true" />
                 </button>
             </div>
 
-            {/* Summary */}
             <div className="period-summary">
                 <div className="summary-item income">
                     <span className="label">{t(language, 'income')}</span>
@@ -203,12 +234,22 @@ export default function RecordsView() {
                 </div>
             </div>
 
-            {/* Transactions List */}
             <div className="records-list">
                 <h3>{t(language, 'transactions')} ({filteredTransactions.length})</h3>
                 <SearchFilter />
                 {filteredTransactions.length === 0 ? (
-                    <p className="empty-message">{t(language, 'noTransactionsInPeriod')}</p>
+                    <div className="empty-state">
+                        <p className="empty-message">
+                            {hasActiveSearch
+                                ? t(language, 'noFilteredTransactions')
+                                : t(language, 'noTransactionsInPeriod')}
+                        </p>
+                        {hasActiveSearch && (
+                            <button type="button" className="empty-state-cta" onClick={clearSearchFilter}>
+                                {t(language, 'clearFilters')}
+                            </button>
+                        )}
+                    </div>
                 ) : (
                     <div className={`scrollable-records ${(period === 'monthly' || period === 'yearly') && filteredTransactions.length > 8 ? 'scrollable' : ''}`}>
                         <ul>
@@ -219,10 +260,10 @@ export default function RecordsView() {
                                         <div className="record-main">
                                             <span
                                                 className="cat-dot"
-                                                style={{ backgroundColor: cat?.color || '#6366f1' }}
+                                                style={{ backgroundColor: cat?.color || '#2563EB' }}
                                             />
                                             <div className="record-details">
-                                                <span className="record-category">{cat?.name || 'Unknown'}</span>
+                                                <span className="record-category">{cat?.name || t(language, 'unknownCategory')}</span>
                                                 <span className="record-date">{tx.date}</span>
                                                 {tx.note && <span className="record-note">{tx.note}</span>}
                                                 {tx.tags && tx.tags.length > 0 && (
@@ -238,13 +279,29 @@ export default function RecordsView() {
                                             </span>
                                         </div>
                                         <div className="record-actions">
-                                            <button onClick={() => handleDuplicate(tx)} title="Duplicate">
-                                                <Copy size={14} />
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDuplicate(tx)}
+                                                title={t(language, 'duplicate')}
+                                                aria-label={t(language, 'duplicate')}
+                                            >
+                                                <Copy size={14} aria-hidden="true" />
                                             </button>
-                                            <button onClick={() => handleEdit(tx)} title="Edit">
-                                                <Pencil size={14} />
+                                            <button
+                                                type="button"
+                                                onClick={() => handleEdit(tx)}
+                                                title={t(language, 'edit')}
+                                                aria-label={t(language, 'edit')}
+                                            >
+                                                <Pencil size={14} aria-hidden="true" />
                                             </button>
-                                            <button onClick={() => handleDelete(tx.id)} className="delete-btn" title="Delete">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDelete(tx.id)}
+                                                className="delete-btn"
+                                                title={t(language, 'delete')}
+                                                aria-label={t(language, 'delete')}
+                                            >
                                                 ×
                                             </button>
                                         </div>

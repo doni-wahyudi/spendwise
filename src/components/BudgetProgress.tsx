@@ -13,18 +13,15 @@ export default function BudgetProgress() {
     const budgetData = useMemo(() => {
         if (!transactions || !categories) return [];
 
-        // Filter transactions by date range for expenses only
         const monthlyExpenses = transactions.filter(
             tx => tx.type === 'expense' && tx.date >= dateRange.startDate && tx.date <= dateRange.endDate
         );
 
-        // Calculate spending per category
         const categorySpending: Record<number, number> = {};
         monthlyExpenses.forEach(tx => {
             categorySpending[tx.categoryId] = (categorySpending[tx.categoryId] || 0) + tx.amount;
         });
 
-        // Get categories with budget limits
         return categories
             .filter(c => c.budgetLimit && c.budgetLimit > 0)
             .map(cat => {
@@ -52,35 +49,50 @@ export default function BudgetProgress() {
     }
 
     return (
-        <div className="budget-progress-section">
+        <section className="budget-progress-section">
             <h3>{t(language, 'budgetProgress')}</h3>
             <div className="budget-list">
                 {budgetData.map(budget => (
                     <div key={budget.id} className={`budget-item ${budget.isWarning ? 'warning' : ''} ${budget.isOver ? 'over' : ''}`}>
                         <div className="budget-header">
                             <span className="budget-name" style={{ color: budget.color }}>{budget.name}</span>
-                            <span className="budget-amount">
+                            <span className="budget-amount card-value">
                                 {formatCurrency(budget.spent)} / {formatCurrency(budget.budgetLimit)}
                             </span>
                         </div>
-                        <div className="progress-bar-container">
+                        <div
+                            className="progress-bar-container"
+                            role="progressbar"
+                            aria-label={budget.name}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round(budget.percentage)}
+                        >
                             <div
                                 className="progress-bar-fill"
                                 style={{
                                     width: `${budget.percentage}%`,
-                                    backgroundColor: budget.isOver ? 'var(--danger)' : budget.isWarning ? '#fbbf24' : budget.color
+                                    backgroundColor: budget.isOver ? 'var(--danger)' : budget.isWarning ? 'var(--warning)' : budget.color
                                 }}
                             />
                         </div>
                         {budget.isOver && (
-                            <span className="budget-warning-text">Over budget by {formatCurrency(budget.spent - budget.budgetLimit)}</span>
+                            <span className="budget-warning-text">
+                                {language === 'id'
+                                    ? `Melebihi anggaran ${formatCurrency(budget.spent - budget.budgetLimit)}`
+                                    : `Over budget by ${formatCurrency(budget.spent - budget.budgetLimit)}`}
+                            </span>
                         )}
                         {budget.isWarning && !budget.isOver && (
-                            <span className="budget-warning-text">{Math.round(budget.percentage)}% used</span>
+                            <span className="budget-warning-text">
+                                {language === 'id'
+                                    ? `${Math.round(budget.percentage)}% terpakai`
+                                    : `${Math.round(budget.percentage)}% used`}
+                            </span>
                         )}
                     </div>
                 ))}
             </div>
-        </div>
+        </section>
     );
 }

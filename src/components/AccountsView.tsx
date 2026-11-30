@@ -33,6 +33,7 @@ import {
     Clock
 } from 'lucide-react';
 import { t } from '../i18n/translations';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const ACCOUNT_ICONS: Record<string, React.ReactNode> = {
     cash: <Wallet size={20} />,
@@ -631,29 +632,52 @@ export default function AccountsView() {
         addToast(t(language, 'delete') + ' ✓', 'info');
     };
 
+    useEscapeKey(showTransferHistory, () => setShowTransferHistory(false));
+    useEscapeKey(showAddForm, resetForm);
+    useEscapeKey(showTransfer, () => setShowTransfer(false));
+
     if (!accounts) {
-        return <div className="skeleton" style={{ height: 240, borderRadius: 16 }} />;
+        return (
+            <div className="accounts-view" aria-busy="true">
+                <div className="screen-header">
+                    <div className="screen-header-text">
+                        <h2 className="screen-title">{t(language, 'accounts')}</h2>
+                        <p className="screen-subtitle">{t(language, 'accountsSubtitle')}</p>
+                    </div>
+                </div>
+                <div className="skeleton" style={{ height: 240, borderRadius: 12 }} />
+            </div>
+        );
     }
 
     return (
         <div className="accounts-view">
-            {/* Top Total Balance Header */}
+            <div className="screen-header">
+                <div className="screen-header-text">
+                    <h2 className="screen-title">{t(language, 'accounts')}</h2>
+                    <p className="screen-subtitle">{t(language, 'accountsSubtitle')}</p>
+                </div>
+            </div>
+
             <div className="accounts-header">
                 <div className="total-balance">
                     <span className="label">{t(language, 'totalBalance')}</span>
-                    <span className="amount">{formatCurrency(totalBalance)}</span>
+                    <span className="amount account-balance">{formatCurrency(totalBalance)}</span>
                 </div>
                 <div className="header-actions">
                     {transfers && transfers.length > 0 && (
                         <button
+                            type="button"
                             onClick={() => setShowTransferHistory(true)}
                             className="acc-header-btn icon-only"
                             title={t(language, 'transferHistory')}
+                            aria-label={t(language, 'transferHistory')}
                         >
-                            <History size={16} />
+                            <History size={16} aria-hidden="true" />
                         </button>
                     )}
                     <button
+                        type="button"
                         onClick={() => {
                             if (activeAccountId) setFromAccountId(activeAccountId);
                             setShowTransfer(true);
@@ -661,11 +685,11 @@ export default function AccountsView() {
                         className="acc-header-btn secondary"
                         disabled={accounts.length < 2}
                     >
-                        <ArrowRightLeft size={15} />
-                        <span>{language === 'id' ? 'Transfer' : 'Transfer'}</span>
+                        <ArrowRightLeft size={15} aria-hidden="true" />
+                        <span>Transfer</span>
                     </button>
-                    <button onClick={() => setShowAddForm(true)} className="acc-header-btn primary">
-                        <Plus size={16} />
+                    <button type="button" onClick={() => setShowAddForm(true)} className="acc-header-btn primary">
+                        <Plus size={16} aria-hidden="true" />
                         <span>{t(language, 'add')} {t(language, 'accounts')}</span>
                     </button>
                 </div>
@@ -720,9 +744,18 @@ export default function AccountsView() {
                         return (
                             <div
                                 key={account.id}
+                                role="button"
+                                tabIndex={0}
+                                aria-pressed={isSelected}
                                 className={`account-card ${isSelected ? 'active-card' : ''} ${account.isDefault ? 'is-default' : ''} ${account.isFavorite ? 'is-fav' : ''} ${account.isHidden ? 'is-hidden-card' : ''}`}
                                 style={{ borderLeftColor: account.color }}
                                 onClick={() => setSelectedAccountId(account.id)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setSelectedAccountId(account.id);
+                                    }
+                                }}
                             >
                                 {/* Card Header */}
                                 <div className="account-card-header">
@@ -757,66 +790,77 @@ export default function AccountsView() {
                                     </div>
 
                                     <div className="account-actions-toolbar" onClick={e => e.stopPropagation()}>
-                                        {/* Reorder Buttons */}
                                         <button
+                                            type="button"
                                             onClick={() => handleMoveAccount(account.id, 'up')}
                                             disabled={idx === 0}
                                             className="acc-icon-btn move"
                                             title={t(language, 'moveUp')}
+                                            aria-label={`${t(language, 'moveUp')}: ${account.name}`}
                                         >
-                                            <ChevronUp size={13} />
+                                            <ChevronUp size={13} aria-hidden="true" />
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => handleMoveAccount(account.id, 'down')}
                                             disabled={idx === displayedAccounts.length - 1}
                                             className="acc-icon-btn move"
                                             title={t(language, 'moveDown')}
+                                            aria-label={`${t(language, 'moveDown')}: ${account.name}`}
                                         >
-                                            <ChevronDown size={13} />
+                                            <ChevronDown size={13} aria-hidden="true" />
                                         </button>
 
-                                        {/* Favorite Star Button */}
                                         <button
+                                            type="button"
                                             onClick={() => handleToggleFavorite(account.id, account.isFavorite)}
                                             className={`acc-icon-btn star ${account.isFavorite ? 'active-fav' : ''}`}
                                             title={account.isFavorite ? t(language, 'removeFavorite') : t(language, 'setFavorite')}
+                                            aria-label={`${account.isFavorite ? t(language, 'removeFavorite') : t(language, 'setFavorite')}: ${account.name}`}
+                                            aria-pressed={Boolean(account.isFavorite)}
                                         >
-                                            <Star size={13} fill={account.isFavorite ? '#f59e0b' : 'none'} color={account.isFavorite ? '#f59e0b' : 'currentColor'} />
+                                            <Star size={13} fill={account.isFavorite ? '#f59e0b' : 'none'} color={account.isFavorite ? '#f59e0b' : 'currentColor'} aria-hidden="true" />
                                         </button>
 
-                                        {/* Hide / Unhide Button */}
                                         <button
+                                            type="button"
                                             onClick={() => handleToggleHide(account.id, account.isHidden)}
                                             className={`acc-icon-btn hide ${account.isHidden ? 'is-hidden-btn' : ''}`}
                                             title={account.isHidden ? t(language, 'unhideAccount') : t(language, 'hideAccount')}
+                                            aria-label={`${account.isHidden ? t(language, 'unhideAccount') : t(language, 'hideAccount')}: ${account.name}`}
                                         >
-                                            {account.isHidden ? <Eye size={13} /> : <EyeOff size={13} />}
+                                            {account.isHidden ? <Eye size={13} aria-hidden="true" /> : <EyeOff size={13} aria-hidden="true" />}
                                         </button>
 
-                                        {/* Default toggle */}
                                         {!account.isDefault && (
                                             <button
+                                                type="button"
                                                 onClick={() => handleSetDefault(account.id)}
                                                 className="acc-icon-btn default-btn"
                                                 title={t(language, 'setAsDefault')}
+                                                aria-label={`${t(language, 'setAsDefault')}: ${account.name}`}
                                             >
-                                                <Check size={13} />
+                                                <Check size={13} aria-hidden="true" />
                                             </button>
                                         )}
 
                                         <button
+                                            type="button"
                                             onClick={() => handleEdit(account)}
                                             className="acc-icon-btn"
                                             title={t(language, 'edit')}
+                                            aria-label={`${t(language, 'edit')}: ${account.name}`}
                                         >
-                                            <Edit2 size={13} />
+                                            <Edit2 size={13} aria-hidden="true" />
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => handleDelete(account.id)}
                                             className="acc-icon-btn delete"
                                             title={t(language, 'delete')}
+                                            aria-label={`${t(language, 'delete')}: ${account.name}`}
                                         >
-                                            <Trash2 size={13} />
+                                            <Trash2 size={13} aria-hidden="true" />
                                         </button>
                                     </div>
                                 </div>
@@ -846,7 +890,7 @@ export default function AccountsView() {
                                         <span>{txCount} {language === 'id' ? 'aktivitas' : 'records'}</span>
                                     </span>
                                     <span className={`acc-view-hint ${isSelected ? 'active-hint' : ''}`}>
-                                        {isSelected ? (language === 'id' ? 'Aktif Dipilih ✓' : 'Currently Selected ✓') : (language === 'id' ? 'Lihat Rincian ➔' : 'View Details ➔')}
+                                        {isSelected ? (language === 'id' ? 'Dipilih' : 'Selected') : (language === 'id' ? 'Lihat Rincian' : 'View Details')}
                                     </span>
                                 </div>
                             </div>
@@ -866,7 +910,7 @@ export default function AccountsView() {
                                 {ACCOUNT_ICONS[selectedAccount.type]}
                             </div>
                             <div>
-                                <h3>{selectedAccount.name} — {t(language, 'accountActivity')}</h3>
+                                <h3>{selectedAccount.name}: {t(language, 'accountActivity')}</h3>
                                 <span className="account-subheading">{t(language, 'selectAccountToView')}</span>
                             </div>
                         </div>
@@ -1030,11 +1074,18 @@ export default function AccountsView() {
                                             key={cat.id}
                                             className={`category-bar-item ${isCatActive ? 'active-filter' : ''}`}
                                             onClick={() => setSelectedCategoryId(prev => prev === cat.id ? null : cat.id)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    setSelectedCategoryId(prev => prev === cat.id ? null : cat.id);
+                                                }
+                                            }}
                                             title={isCatActive
                                                 ? (language === 'id' ? 'Klik untuk membatalkan filter' : 'Click to clear filter')
                                                 : (language === 'id' ? `Filter transaksi kategori ${cat.name}` : `Filter transactions by ${cat.name}`)}
                                             role="button"
                                             tabIndex={0}
+                                            aria-pressed={isCatActive}
                                         >
                                             <div className="category-bar-info">
                                                 <div className="cat-dot-name">
@@ -1114,17 +1165,24 @@ export default function AccountsView() {
                         </div>
 
                         <div className="account-search-wrapper">
-                            <Search size={14} className="search-icon" />
+                            <Search size={14} className="search-icon" aria-hidden="true" />
                             <input
-                                type="text"
+                                type="search"
                                 placeholder={t(language, 'searchPlaceholder')}
+                                aria-label={t(language, 'searchPlaceholder')}
                                 value={searchQuery}
                                 onChange={e => setSearchQuery(e.target.value)}
                                 className="account-search-input"
                             />
                             {searchQuery && (
-                                <button onClick={() => setSearchQuery('')} className="clear-search-btn">
-                                    <X size={13} />
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="clear-search-btn"
+                                    aria-label={t(language, 'clearSearch')}
+                                    title={t(language, 'clearSearch')}
+                                >
+                                    <X size={13} aria-hidden="true" />
                                 </button>
                             )}
                         </div>
@@ -1231,15 +1289,25 @@ export default function AccountsView() {
                 </div>
             )}
 
-            {/* ========================================================================= */}
-            {/* TRANSFER HISTORY MODAL */}
-            {/* ========================================================================= */}
             {showTransferHistory && transfers && (
                 <div className="modal-overlay" onClick={() => setShowTransferHistory(false)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="transfer-history-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3><History size={18} /> {t(language, 'transferHistory')}</h3>
-                            <button onClick={() => setShowTransferHistory(false)}><X size={20} /></button>
+                            <h3 id="transfer-history-title"><History size={18} aria-hidden="true" /> {t(language, 'transferHistory')}</h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowTransferHistory(false)}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
                         </div>
                         <ul className="transfer-list-modal">
                             {transfers.length === 0 ? (
@@ -1249,7 +1317,7 @@ export default function AccountsView() {
                                     <li key={tf.id} className="transfer-item">
                                         <div className="transfer-info">
                                             <span className="transfer-accounts">
-                                                {getAccountName(tf.fromAccountId)} ➔ {getAccountName(tf.toAccountId)}
+                                                {getAccountName(tf.fromAccountId)} to {getAccountName(tf.toAccountId)}
                                             </span>
                                             <span className="transfer-date">{tf.date}</span>
                                             {tf.note && <span className="transfer-note">{tf.note}</span>}
@@ -1257,11 +1325,13 @@ export default function AccountsView() {
                                         <div className="transfer-right">
                                             <span className="transfer-amount">{formatCurrency(tf.amount)}</span>
                                             <button
+                                                type="button"
                                                 className="tx-action-btn delete"
                                                 onClick={() => handleDeleteTransfer(tf.id!)}
                                                 title={t(language, 'delete')}
+                                                aria-label={t(language, 'delete')}
                                             >
-                                                <Trash2 size={13} />
+                                                <Trash2 size={13} aria-hidden="true" />
                                             </button>
                                         </div>
                                     </li>
@@ -1272,15 +1342,25 @@ export default function AccountsView() {
                 </div>
             )}
 
-            {/* ========================================================================= */}
-            {/* ADD / EDIT ACCOUNT MODAL */}
-            {/* ========================================================================= */}
             {showAddForm && (
                 <div className="modal-overlay" onClick={resetForm}>
-                    <div className="modal-content compact" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content compact"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="account-form-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3>{editingId ? t(language, 'editAccount') : `${t(language, 'add')} ${t(language, 'accounts')}`}</h3>
-                            <button onClick={resetForm}><X size={20} /></button>
+                            <h3 id="account-form-title">{editingId ? t(language, 'editAccount') : `${t(language, 'add')} ${t(language, 'accounts')}`}</h3>
+                            <button
+                                type="button"
+                                onClick={resetForm}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
                         </div>
                         <form onSubmit={handleSubmit} className="account-form">
                             <div className="form-group">
@@ -1356,6 +1436,8 @@ export default function AccountsView() {
                                         <button
                                             key={c}
                                             type="button"
+                                            aria-label={`${t(language, 'color')} ${c}`}
+                                            aria-pressed={color === c}
                                             className={`color-option ${color === c ? 'selected' : ''}`}
                                             style={{ backgroundColor: c }}
                                             onClick={() => setColor(c)}
@@ -1371,7 +1453,8 @@ export default function AccountsView() {
                                         checked={isFavorite}
                                         onChange={e => setIsFavorite(e.target.checked)}
                                     />
-                                    <span>⭐ {t(language, 'setFavorite')}</span>
+                                    <Star size={14} aria-hidden="true" />
+                                    <span>{t(language, 'setFavorite')}</span>
                                 </label>
                                 <label className="custom-checkbox-label">
                                     <input
@@ -1379,7 +1462,8 @@ export default function AccountsView() {
                                         checked={isHidden}
                                         onChange={e => setIsHidden(e.target.checked)}
                                     />
-                                    <span>👁️ {t(language, 'hideAccount')}</span>
+                                    <EyeOff size={14} aria-hidden="true" />
+                                    <span>{t(language, 'hideAccount')}</span>
                                 </label>
                             </div>
 
@@ -1397,15 +1481,25 @@ export default function AccountsView() {
                 </div>
             )}
 
-            {/* ========================================================================= */}
-            {/* TRANSFER MODAL */}
-            {/* ========================================================================= */}
             {showTransfer && accounts && (
                 <div className="modal-overlay" onClick={() => setShowTransfer(false)}>
-                    <div className="modal-content compact" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content compact"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="transfer-modal-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3><ArrowRightLeft size={18} /> {language === 'id' ? 'Transfer Antar Akun' : 'Transfer Between Accounts'}</h3>
-                            <button onClick={() => setShowTransfer(false)}><X size={20} /></button>
+                            <h3 id="transfer-modal-title"><ArrowRightLeft size={18} aria-hidden="true" /> {language === 'id' ? 'Transfer Antar Akun' : 'Transfer Between Accounts'}</h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowTransfer(false)}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
                         </div>
                         <form onSubmit={handleTransfer} className="transfer-form">
                             <div className="form-group">

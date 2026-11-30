@@ -33,6 +33,9 @@ export default function HapticToggle() {
                     </div>
                 </div>
                 <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
                     onClick={handleToggle}
                     className={`toggle-switch ${enabled ? 'active' : ''}`}
                     aria-label={t(language, 'hapticFeedback')}

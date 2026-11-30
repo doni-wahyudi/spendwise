@@ -22,17 +22,24 @@ export default function SearchFilter() {
     return (
         <div className="search-filter">
             <div className="search-input-wrapper">
-                <Search size={18} className="search-icon" />
+                <Search size={18} className="search-icon" aria-hidden="true" />
                 <input
-                    type="text"
+                    type="search"
                     placeholder={t(language, 'searchPlaceholder')}
+                    aria-label={t(language, 'searchPlaceholder')}
                     value={searchFilter.searchText}
                     onChange={(e) => setSearchFilter({ searchText: e.target.value })}
                     className="search-input"
                 />
                 {hasActiveFilter && (
-                    <button onClick={clearSearchFilter} className="clear-search-btn" title={t(language, 'clearFilters')}>
-                        <X size={16} />
+                    <button
+                        type="button"
+                        onClick={clearSearchFilter}
+                        className="clear-search-btn"
+                        title={t(language, 'clearFilters')}
+                        aria-label={t(language, 'clearFilters')}
+                    >
+                        <X size={16} aria-hidden="true" />
                     </button>
                 )}
             </div>
@@ -40,6 +47,7 @@ export default function SearchFilter() {
             <div className="filter-row">
                 <select
                     value={searchFilter.categoryId || ''}
+                    aria-label={t(language, 'category')}
                     onChange={(e) => setSearchFilter({ categoryId: e.target.value ? parseInt(e.target.value) : null })}
                     className="filter-select"
                 >
@@ -51,6 +59,7 @@ export default function SearchFilter() {
 
                 <select
                     value={searchFilter.tag || ''}
+                    aria-label={t(language, 'tags')}
                     onChange={(e) => setSearchFilter({ tag: e.target.value || null })}
                     className="filter-select tag-filter"
                 >
@@ -61,21 +70,27 @@ export default function SearchFilter() {
                 </select>
             </div>
 
-            <div className="filter-type-buttons">
+            <div className="filter-type-buttons" role="group" aria-label={t(language, 'type')}>
                 <button
+                    type="button"
                     className={searchFilter.type === 'all' ? 'active' : ''}
+                    aria-pressed={searchFilter.type === 'all'}
                     onClick={() => setSearchFilter({ type: 'all' })}
                 >
                     {t(language, 'allTypes')}
                 </button>
                 <button
+                    type="button"
                     className={searchFilter.type === 'income' ? 'active income' : ''}
+                    aria-pressed={searchFilter.type === 'income'}
                     onClick={() => setSearchFilter({ type: 'income' })}
                 >
                     {t(language, 'income')}
                 </button>
                 <button
+                    type="button"
                     className={searchFilter.type === 'expense' ? 'active expense' : ''}
+                    aria-pressed={searchFilter.type === 'expense'}
                     onClick={() => setSearchFilter({ type: 'expense' })}
                 >
                     {t(language, 'expense')}

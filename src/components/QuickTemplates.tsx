@@ -93,9 +93,15 @@ export default function QuickTemplates() {
     return (
         <section className="settings-section quick-templates">
             <div className="section-header">
-                <h3><Zap size={18} /> Quick Templates</h3>
-                <button onClick={() => setShowForm(!showForm)} className="add-btn">
-                    <Plus size={16} />
+                <h3><Zap size={18} aria-hidden="true" /> Quick Templates</h3>
+                <button
+                    type="button"
+                    onClick={() => setShowForm(!showForm)}
+                    className="add-btn"
+                    aria-label="Add quick template"
+                    title="Add quick template"
+                >
+                    <Plus size={16} aria-hidden="true" />
                 </button>
             </div>
 
@@ -171,29 +177,35 @@ export default function QuickTemplates() {
             ) : (
                 <div className="templates-grid">
                     {templates.map(template => (
-                        <div
-                            key={template.id}
-                            className="template-card"
-                            onClick={() => handleUseTemplate(template)}
-                        >
-                            <div
-                                className="template-icon"
-                                style={{ backgroundColor: getCategoryColor(template.categoryId) }}
-                            >
-                                <Play size={14} />
-                            </div>
-                            <div className="template-info">
-                                <span className="template-name">{template.name}</span>
-                                <span className="template-amount">
-                                    {template.type === 'expense' ? '-' : '+'}
-                                    {formatCurrency(template.amount)}
-                                </span>
-                            </div>
+                        <div key={template.id} className="template-card-row">
                             <button
-                                className="template-delete"
-                                onClick={(e) => { e.stopPropagation(); handleDelete(template.id); }}
+                                type="button"
+                                className="template-card-trigger"
+                                onClick={() => handleUseTemplate(template)}
                             >
-                                <Trash2 size={14} />
+                                <div
+                                    className="template-icon"
+                                    style={{ backgroundColor: getCategoryColor(template.categoryId) }}
+                                    aria-hidden="true"
+                                >
+                                    <Play size={14} />
+                                </div>
+                                <div className="template-info">
+                                    <span className="template-name">{template.name}</span>
+                                    <span className="template-amount card-value">
+                                        {template.type === 'expense' ? '-' : '+'}
+                                        {formatCurrency(template.amount)}
+                                    </span>
+                                </div>
+                            </button>
+                            <button
+                                type="button"
+                                className="template-delete"
+                                onClick={() => handleDelete(template.id)}
+                                aria-label={`Delete template ${template.name}`}
+                                title={`Delete template ${template.name}`}
+                            >
+                                <Trash2 size={14} aria-hidden="true" />
                             </button>
                         </div>
                     ))}

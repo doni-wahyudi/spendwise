@@ -25,6 +25,7 @@ import ExpensePieChart from './components/ExpensePieChart';
 import ReportsView from './components/ReportsView';
 import SyncStatusBadge from './components/SyncStatusBadge';
 import { useBudgetAlerts } from './hooks/useBudgetAlerts';
+import { useEscapeKey } from './hooks/useEscapeKey';
 import { processRecurringTransactions } from './db/recurring';
 import { useToast } from './store/useToast';
 import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText } from 'lucide-react';
@@ -60,10 +61,14 @@ function App() {
         }
     }, [addToast]);
 
-    // Apply theme to body
+    // Apply theme and document language
     useEffect(() => {
         document.body.setAttribute('data-theme', theme);
     }, [theme]);
+
+    useEffect(() => {
+        document.documentElement.lang = language;
+    }, [language]);
 
     // Handle Android back button - close modals before exiting
     useEffect(() => {
@@ -127,61 +132,107 @@ function App() {
         setEditingTransaction(null);
     };
 
+    useEscapeKey(showTransactionModal, handleCloseModal);
+    useEscapeKey(showSettings && !showTransactionModal, () => setShowSettings(false));
+
+    const navItems = [
+        { id: 'dashboard' as const, label: t(language, 'dashboard'), icon: PieChart },
+        { id: 'accounts' as const, label: t(language, 'accounts'), icon: CreditCard },
+        { id: 'records' as const, label: t(language, 'records'), icon: Calendar },
+        { id: 'reports' as const, label: t(language, 'reports'), icon: FileText },
+        { id: 'ledger' as const, label: t(language, 'ledger'), icon: BookOpen },
+    ];
+
     return (
         <div className="app-container">
+            <a href="#main-content" className="skip-link">
+                {t(language, 'skipToMain')}
+            </a>
             <Onboarding />
             <Toast />
             <header className="app-header">
                 <div className="header-brand">
+                    <span className="brand-mark" aria-hidden="true" />
                     <h1>SpendWise</h1>
                 </div>
+                <nav className="desktop-nav" aria-label={t(language, 'dashboard')}>
+                    {navItems.map(item => {
+                        const Icon = item.icon;
+                        const isActive = activeTab === item.id;
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                className={isActive ? 'active' : ''}
+                                aria-current={isActive ? 'page' : undefined}
+                                onClick={() => setActiveTab(item.id)}
+                            >
+                                <Icon size={17} aria-hidden="true" />
+                                <span>{item.label}</span>
+                            </button>
+                        );
+                    })}
+                </nav>
                 <div className="header-actions">
                     <SyncStatusBadge onOpenSettings={() => setShowSettings(true)} />
                     <button
+                        type="button"
                         className="header-settings-btn"
                         onClick={() => setShowSettings(true)}
-                        title="Settings"
+                        title={t(language, 'settings')}
+                        aria-label={t(language, 'settings')}
                     >
-                        <Settings size={20} />
+                        <Settings size={20} aria-hidden="true" />
                     </button>
                 </div>
             </header>
 
-            <main className="app-content">
+            <main id="main-content" className="app-content" tabIndex={-1}>
                 {activeTab === 'dashboard' && (
                     <div className="dashboard-view">
-                        <DateFilter />
+                        <div className="screen-header">
+                            <div className="screen-header-text">
+                                <h2 className="screen-title">{t(language, 'dashboard')}</h2>
+                                <p className="screen-subtitle">{t(language, 'dashboardSubtitle')}</p>
+                            </div>
+                            <DateFilter />
+                        </div>
+
                         <SummaryCards />
-                        {/* 1. Insights */}
                         <SpendingInsights />
-                        {/* 2. Expense Pie Chart */}
-                        <ExpensePieChart />
-                        {/* 3. Recent Transactions */}
-                        <div className="dashboard-transactions-section">
-                            <h3>{t(language, 'recentTransactions')}</h3>
-                            <SearchFilter />
-                            <div className="scrollable-transactions">
-                                <TransactionList limit={5} useFilter={true} useSearch={true} />
+
+                        <div className="dashboard-analytics-grid">
+                            <ExpensePieChart />
+                            <div className="dashboard-transactions-section">
+                                <h3>{t(language, 'recentTransactions')}</h3>
+                                <SearchFilter />
+                                <div className="scrollable-transactions">
+                                    <TransactionList
+                                        limit={5}
+                                        useFilter={true}
+                                        useSearch={true}
+                                        onAddTransaction={() => setShowTransactionModal(true)}
+                                    />
+                                </div>
+                            </div>
+                            <SummaryChart />
+                            <CategoryComparison />
+                            <TagComparison />
+                            <HeatMapCalendar />
+                            <BudgetForecast />
+                            <BudgetProgress />
+                            <div className="dashboard-span-full">
+                                <TrendChart />
                             </div>
                         </div>
-                        {/* 4. Spending Breakdown */}
-                        <SummaryChart />
-                        {/* 4. Category Comparison */}
-                        <CategoryComparison />
-                        {/* 5. Tag Comparison */}
-                        <TagComparison />
-                        {/* 6. Spending Heatmap */}
-                        <HeatMapCalendar />
-                        {/* 7. Budget Forecast */}
-                        <BudgetForecast />
-                        {/* 8. Budget Progress */}
-                        <BudgetProgress />
-                        {/* 9. Balance Trend (Income vs Expense) */}
-                        <TrendChart />
-                        {/* 10. Quick Report Navigation Card */}
-                        <div className="dashboard-report-banner" onClick={() => setActiveTab('reports')}>
+
+                        <button
+                            type="button"
+                            className="dashboard-report-banner"
+                            onClick={() => setActiveTab('reports')}
+                        >
                             <div className="report-banner-content">
-                                <div className="report-banner-icon">
+                                <div className="report-banner-icon" aria-hidden="true">
                                     <FileText size={20} />
                                 </div>
                                 <div className="report-banner-text">
@@ -189,10 +240,10 @@ function App() {
                                     <p>{t(language, 'viewFullReportDesc')}</p>
                                 </div>
                             </div>
-                            <button className="report-banner-btn">
+                            <span className="report-banner-btn">
                                 {t(language, 'openReport')}
-                            </button>
-                        </div>
+                            </span>
+                        </button>
                     </div>
                 )}
 
@@ -213,23 +264,37 @@ function App() {
                 )}
             </main>
 
-            {/* Floating Action Button */}
             <button
+                type="button"
                 className="fab"
                 onClick={() => setShowTransactionModal(true)}
-                title="Add Transaction"
+                title={t(language, 'addTransaction')}
+                aria-label={t(language, 'addTransaction')}
             >
-                <Plus size={24} />
+                <Plus size={22} aria-hidden="true" />
+                <span className="fab-label">{t(language, 'addTransaction')}</span>
             </button>
 
-            {/* Transaction Modal */}
             {showTransactionModal && (
                 <div className="modal-overlay" onClick={handleCloseModal}>
-                    <div className="modal-content transaction-modal compact" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content transaction-modal compact"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="tx-modal-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3>{editingTransaction ? t(language, 'editTransaction') : t(language, 'addTransaction')}</h3>
-                            <button onClick={handleCloseModal}>
-                                <X size={20} />
+                            <h3 id="tx-modal-title">
+                                {editingTransaction ? t(language, 'editTransaction') : t(language, 'addTransaction')}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={handleCloseModal}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
                             </button>
                         </div>
                         <TransactionForm onSuccess={handleCloseModal} />
@@ -237,14 +302,26 @@ function App() {
                 </div>
             )}
 
-            {/* Settings Modal */}
             {showSettings && (
                 <div className="modal-overlay settings-modal-overlay" onClick={() => setShowSettings(false)}>
-                    <div className="modal-content settings-modal" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content settings-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="settings-modal-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3><Settings size={18} /> {t(language, 'settings')}</h3>
-                            <button onClick={() => setShowSettings(false)}>
-                                <X size={20} />
+                            <h3 id="settings-modal-title">
+                                <Settings size={18} aria-hidden="true" /> {t(language, 'settings')}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowSettings(false)}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
                             </button>
                         </div>
                         <SettingsView />
@@ -252,42 +329,23 @@ function App() {
                 </div>
             )}
 
-            <nav className="bottom-nav">
-                <button
-                    className={activeTab === 'dashboard' ? 'active' : ''}
-                    onClick={() => setActiveTab('dashboard')}
-                >
-                    <PieChart size={20} />
-                    <span>{t(language, 'dashboard')}</span>
-                </button>
-                <button
-                    className={activeTab === 'accounts' ? 'active' : ''}
-                    onClick={() => setActiveTab('accounts')}
-                >
-                    <CreditCard size={20} />
-                    <span>{t(language, 'accounts')}</span>
-                </button>
-                <button
-                    className={activeTab === 'records' ? 'active' : ''}
-                    onClick={() => setActiveTab('records')}
-                >
-                    <Calendar size={20} />
-                    <span>{t(language, 'records')}</span>
-                </button>
-                <button
-                    className={activeTab === 'reports' ? 'active' : ''}
-                    onClick={() => setActiveTab('reports')}
-                >
-                    <FileText size={20} />
-                    <span>{t(language, 'reports')}</span>
-                </button>
-                <button
-                    className={activeTab === 'ledger' ? 'active' : ''}
-                    onClick={() => setActiveTab('ledger')}
-                >
-                    <BookOpen size={20} />
-                    <span>{t(language, 'ledger')}</span>
-                </button>
+            <nav className="bottom-nav" aria-label={t(language, 'dashboard')}>
+                {navItems.map(item => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            className={isActive ? 'active' : ''}
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => setActiveTab(item.id)}
+                        >
+                            <Icon size={20} aria-hidden="true" />
+                            <span>{item.label}</span>
+                        </button>
+                    );
+                })}
             </nav>
         </div>
     );

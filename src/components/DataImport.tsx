@@ -141,24 +141,24 @@ export default function DataImport() {
 
             <div className="import-buttons">
                 <label className="import-btn">
-                    <FileJson size={16} />
+                    <FileJson size={16} aria-hidden="true" />
                     Import JSON
                     <input
                         ref={fileInputRef}
                         type="file"
                         accept=".json"
                         onChange={handleFileSelect}
-                        style={{ display: 'none' }}
+                        className="visually-hidden-input"
                     />
                 </label>
                 <label className="import-btn">
-                    <FileSpreadsheet size={16} />
+                    <FileSpreadsheet size={16} aria-hidden="true" />
                     Import CSV
                     <input
                         type="file"
                         accept=".csv"
                         onChange={handleFileSelect}
-                        style={{ display: 'none' }}
+                        className="visually-hidden-input"
                     />
                 </label>
             </div>

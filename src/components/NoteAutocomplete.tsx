@@ -160,6 +160,7 @@ export default function NoteAutocomplete({
             <div className="note-input-row">
                 <Search size={14} className="note-search-icon" />
                 <input
+                    id="tx-note-input"
                     ref={inputRef}
                     type="text"
                     className="note-autocomplete-input"
@@ -169,15 +170,19 @@ export default function NoteAutocomplete({
                     onKeyDown={handleKeyDown}
                     placeholder={placeholder || (language === 'id' ? 'Catatan (Opsional)' : 'Note (Optional)')}
                     autoComplete="off"
+                    role="combobox"
+                    aria-expanded={showDropdown}
+                    aria-autocomplete="list"
                 />
                 {value && (
                     <button
                         type="button"
                         className="note-clear-btn"
                         onClick={() => { onChange(''); inputRef.current?.focus(); }}
-                        tabIndex={-1}
+                        aria-label={language === 'id' ? 'Hapus catatan' : 'Clear note'}
+                        title={language === 'id' ? 'Hapus catatan' : 'Clear note'}
                     >
-                        <X size={13} />
+                        <X size={13} aria-hidden="true" />
                     </button>
                 )}
             </div>
@@ -186,8 +191,8 @@ export default function NoteAutocomplete({
                 <ul className="note-suggestions-dropdown" ref={listRef} role="listbox">
                     <li className="note-suggestions-header">
                         {value.trim()
-                            ? (language === 'id' ? '🔍 Riwayat cocok' : '🔍 Matching history')
-                            : (language === 'id' ? '⚡ Sering digunakan' : '⚡ Frequently used')}
+                            ? (language === 'id' ? 'Riwayat cocok' : 'Matching history')
+                            : (language === 'id' ? 'Sering digunakan' : 'Frequently used')}
                     </li>
                     {suggestions.map((item, i) => (
                         <li

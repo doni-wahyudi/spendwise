@@ -4,7 +4,7 @@ import { db } from '../db/db';
 import { useStore } from '../store/useStore';
 import { formatCurrency } from '../utils/currency';
 import { t } from '../i18n/translations';
-import { TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
+import { TrendingUp, AlertTriangle, CheckCircle, Check } from 'lucide-react';
 
 export default function BudgetForecast() {
     const transactions = useLiveQuery(() => db.transactions.toArray());
@@ -25,23 +25,18 @@ export default function BudgetForecast() {
         const elapsedDays = Math.max(1, Math.min(totalDays, Math.round((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1));
         const daysRemaining = Math.max(0, totalDays - elapsedDays);
 
-        // Get this period's expenses
         const periodExpenses = transactions.filter(
             tx => tx.type === 'expense' && tx.date >= dateRange.startDate && tx.date <= dateRange.endDate
         );
 
         const totalSpent = periodExpenses.reduce((sum, tx) => sum + tx.amount, 0);
-
-        // Calculate daily average and projected spending
         const dailyAverage = totalSpent / elapsedDays;
         const projectedTotal = totalSpent + (dailyAverage * daysRemaining);
 
-        // Get total budget from categories
         const totalBudget = categories
             .filter(c => c.budgetLimit && c.budgetLimit > 0)
             .reduce((sum, c) => sum + (c.budgetLimit || 0), 0);
 
-        // Calculate spending by category with budgets
         const categoryForecasts = categories
             .filter(c => c.budgetLimit && c.budgetLimit > 0)
             .map(cat => {
@@ -84,49 +79,57 @@ export default function BudgetForecast() {
     }, [transactions, categories, dateRange]);
 
     if (!forecast) {
-        return <div className="skeleton" style={{ height: 150 }} />;
+        return <div className="skeleton" style={{ height: 150 }} aria-busy="true" />;
     }
 
     if (forecast.totalBudget === 0) {
         return (
-            <div className="budget-forecast no-budget">
-                <h3><TrendingUp size={16} /> Budget Forecast</h3>
-                <p className="empty-message">Set category budgets in Settings to see forecasts.</p>
-            </div>
+            <section className="budget-forecast no-budget">
+                <h3><TrendingUp size={16} aria-hidden="true" /> {t(language, 'budgetForecast')}</h3>
+                <p className="empty-message">{t(language, 'setCategoryBudgetsHint')}</p>
+            </section>
         );
     }
 
     return (
-        <div className="budget-forecast">
-            <h3><TrendingUp size={16} /> Budget Forecast</h3>
+        <section className="budget-forecast">
+            <h3><TrendingUp size={16} aria-hidden="true" /> {t(language, 'budgetForecast')}</h3>
 
             <div className="forecast-summary">
                 <div className="forecast-card">
                     <span className="label">{t(language, 'spentSoFar')}</span>
-                    <span className="value">{formatCurrency(forecast.totalSpent)}</span>
+                    <span className="value card-value">{formatCurrency(forecast.totalSpent)}</span>
                 </div>
                 <div className="forecast-card">
                     <span className="label">{t(language, 'projectedTotal')}</span>
-                    <span className={`value ${forecast.willExceedBudget ? 'danger' : ''}`}>
+                    <span className={`value card-value ${forecast.willExceedBudget ? 'danger' : ''}`}>
                         {formatCurrency(forecast.projectedTotal)}
                     </span>
                 </div>
                 <div className="forecast-card">
                     <span className="label">{t(language, 'budget')}</span>
-                    <span className="value">{formatCurrency(forecast.totalBudget)}</span>
+                    <span className="value card-value">{formatCurrency(forecast.totalBudget)}</span>
                 </div>
             </div>
 
             <div className={`forecast-status ${forecast.willExceedBudget ? 'warning' : 'ok'}`}>
                 {forecast.willExceedBudget ? (
                     <>
-                        <AlertTriangle size={16} />
-                        <span>On track to exceed budget by {formatCurrency(forecast.projectedTotal - forecast.totalBudget)}</span>
+                        <AlertTriangle size={16} aria-hidden="true" />
+                        <span>
+                            {language === 'id'
+                                ? `Diproyeksikan melebihi anggaran sebesar ${formatCurrency(forecast.projectedTotal - forecast.totalBudget)}`
+                                : `On track to exceed budget by ${formatCurrency(forecast.projectedTotal - forecast.totalBudget)}`}
+                        </span>
                     </>
                 ) : (
                     <>
-                        <CheckCircle size={16} />
-                        <span>On track! Safe to spend {formatCurrency(forecast.safeDaily)}/day</span>
+                        <CheckCircle size={16} aria-hidden="true" />
+                        <span>
+                            {language === 'id'
+                                ? `Sesuai rencana. Batas aman ${formatCurrency(forecast.safeDaily)}/hari`
+                                : `On track. Safe to spend ${formatCurrency(forecast.safeDaily)}/day`}
+                        </span>
                     </>
                 )}
             </div>
@@ -137,8 +140,11 @@ export default function BudgetForecast() {
                         <div key={i} className="cat-forecast">
                             <div className="cat-forecast-header">
                                 <span className="cat-name" style={{ color: cat.color }}>{cat.name}</span>
-                                <span className={`cat-status ${cat.willExceed ? 'exceed' : ''}`}>
-                                    {cat.willExceed ? '⚠️' : '✓'} {cat.projectedPercent.toFixed(0)}%
+                                <span className={`cat-status card-value ${cat.willExceed ? 'exceed' : ''}`}>
+                                    {cat.willExceed
+                                        ? <AlertTriangle size={12} aria-hidden="true" />
+                                        : <Check size={12} aria-hidden="true" />}{' '}
+                                    {cat.projectedPercent.toFixed(0)}%
                                 </span>
                             </div>
                             <div className="cat-forecast-bar">
@@ -162,6 +168,6 @@ export default function BudgetForecast() {
                     ))}
                 </div>
             )}
-        </div>
+        </section>
     );
 }

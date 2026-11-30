@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
+import { useStore } from '../store/useStore';
 import { formatCurrency } from '../utils/currency';
+import { t } from '../i18n/translations';
+import { getChartTheme } from '../utils/chartTheme';
 import { Tag, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Bar } from 'react-chartjs-2';
 import {
@@ -17,6 +20,9 @@ import {
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 export default function TagComparison() {
+    const { language, theme } = useStore();
+    const chartTheme = getChartTheme(theme);
+    const locale = language === 'id' ? 'id-ID' : 'en-US';
     const transactions = useLiveQuery(() => db.transactions.toArray());
     const [monthOffset, setMonthOffset] = useState(0);
 
@@ -29,13 +35,12 @@ export default function TagComparison() {
         const currentMonth = new Date(now.getFullYear(), now.getMonth() - monthOffset, 1);
         const prevMonth = new Date(now.getFullYear(), now.getMonth() - monthOffset - 1, 1);
 
-        const formatMonth = (d: Date) => d.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+        const formatMonth = (d: Date) => d.toLocaleDateString(locale, { month: 'short', year: 'numeric' });
         const getMonthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
         const currentKey = getMonthKey(currentMonth);
         const prevKey = getMonthKey(prevMonth);
 
-        // Calculate expense totals per tag per month
         const totals: Record<string, { current: number; prev: number; count: number }> = {};
 
         transactions
@@ -54,7 +59,6 @@ export default function TagComparison() {
                 });
             });
 
-        // Sort by current month spending and take top 6
         const sortedTags = Object.entries(totals)
             .filter(([_, data]) => data.current > 0 || data.prev > 0)
             .sort((a, b) => b[1].current - a[1].current)
@@ -63,11 +67,7 @@ export default function TagComparison() {
         const labels = sortedTags.map(([tag]) => `#${tag}`);
         const currentData = sortedTags.map(([_, data]) => data.current);
         const prevData = sortedTags.map(([_, data]) => data.prev);
-
-        // Generate colors for tags (using primary color variants)
-        const colors = [
-            '#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6'
-        ];
+        const colors = chartTheme.series;
 
         return {
             chartData: {
@@ -88,7 +88,7 @@ export default function TagComparison() {
                 ]
             },
             months: [formatMonth(currentMonth), formatMonth(prevMonth)],
-            tagTotals: sortedTags.map(([tag, data], _i) => ({
+            tagTotals: sortedTags.map(([tag, data]) => ({
                 tag,
                 current: data.current,
                 prev: data.prev,
@@ -96,10 +96,10 @@ export default function TagComparison() {
                 change: data.prev > 0 ? ((data.current - data.prev) / data.prev) * 100 : 0
             }))
         };
-    }, [transactions, monthOffset]);
+    }, [transactions, monthOffset, locale, chartTheme.series]);
 
     if (!chartData) {
-        return <div className="skeleton" style={{ height: 200 }} />;
+        return <div className="skeleton" style={{ height: 200 }} aria-busy="true" />;
     }
 
     const options = {
@@ -108,18 +108,23 @@ export default function TagComparison() {
         plugins: {
             legend: {
                 position: 'top' as const,
-                labels: { color: '#a1a1aa', font: { size: 11 } }
+                labels: { color: chartTheme.textColor, font: { size: 11 } }
+            },
+            tooltip: {
+                backgroundColor: chartTheme.tooltipBg,
+                titleColor: chartTheme.tooltipTitleColor,
+                bodyColor: chartTheme.tooltipBodyColor,
             }
         },
         scales: {
             x: {
                 grid: { display: false },
-                ticks: { color: '#a1a1aa', font: { size: 10 } }
+                ticks: { color: chartTheme.textColor, font: { size: 10 } }
             },
             y: {
-                grid: { color: 'rgba(255,255,255,0.05)' },
+                grid: { color: chartTheme.gridColor },
                 ticks: {
-                    color: '#a1a1aa',
+                    color: chartTheme.textColor,
                     callback: (value: string | number) => formatCurrency(Number(value))
                 }
             }
@@ -129,20 +134,31 @@ export default function TagComparison() {
     return (
         <section className="card tag-comparison">
             <div className="comparison-header">
-                <h3><Tag size={16} /> Tag Comparison</h3>
+                <h3><Tag size={16} aria-hidden="true" /> {t(language, 'tagComparison')}</h3>
                 <div className="month-nav">
-                    <button onClick={() => setMonthOffset(o => o + 1)}>
-                        <ChevronLeft size={16} />
+                    <button
+                        type="button"
+                        onClick={() => setMonthOffset(o => o + 1)}
+                        title={t(language, 'previous')}
+                        aria-label={t(language, 'previous')}
+                    >
+                        <ChevronLeft size={16} aria-hidden="true" />
                     </button>
                     <span>{months[0]} vs {months[1]}</span>
-                    <button onClick={() => setMonthOffset(o => Math.max(0, o - 1))} disabled={monthOffset === 0}>
-                        <ChevronRight size={16} />
+                    <button
+                        type="button"
+                        onClick={() => setMonthOffset(o => Math.max(0, o - 1))}
+                        disabled={monthOffset === 0}
+                        title={t(language, 'next')}
+                        aria-label={t(language, 'next')}
+                    >
+                        <ChevronRight size={16} aria-hidden="true" />
                     </button>
                 </div>
             </div>
 
             {tagTotals.length === 0 ? (
-                <p className="empty-message">No tagged expenses in this period.</p>
+                <p className="empty-message">{t(language, 'noTaggedExpenses')}</p>
             ) : (
                 <>
                     <div className="chart-container" style={{ height: 200 }}>
@@ -153,8 +169,8 @@ export default function TagComparison() {
                         {tagTotals.map((tag, i) => (
                             <div key={i} className="comparison-row">
                                 <span className="cat-name">#{tag.tag}</span>
-                                <span className={`change ${tag.change > 0 ? 'up' : tag.change < 0 ? 'down' : ''}`}>
-                                    {tag.change > 0 ? '↑' : tag.change < 0 ? '↓' : '→'}
+                                <span className={`change card-value ${tag.change > 0 ? 'up' : tag.change < 0 ? 'down' : ''}`}>
+                                    {tag.change > 0 ? '+' : tag.change < 0 ? '-' : ''}
                                     {Math.abs(tag.change).toFixed(0)}%
                                 </span>
                             </div>

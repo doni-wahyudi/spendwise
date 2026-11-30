@@ -11,10 +11,11 @@ interface Props {
     limit?: number;
     useFilter?: boolean;
     useSearch?: boolean;
+    onAddTransaction?: () => void;
 }
 
-export default function TransactionList({ limit, useFilter = false, useSearch = false }: Props) {
-    const { deleteTransaction, setEditingTransaction, setActiveTab, dateRange, addTransaction, searchFilter, language } = useStore();
+export default function TransactionList({ limit, useFilter = false, useSearch = false, onAddTransaction }: Props) {
+    const { deleteTransaction, setEditingTransaction, dateRange, addTransaction, searchFilter, clearSearchFilter, language } = useStore();
     const [swipingId, setSwipingId] = useState<number | null>(null);
     const touchStartX = useRef(0);
 
@@ -71,8 +72,8 @@ export default function TransactionList({ limit, useFilter = false, useSearch = 
 
     if (!transactions || !categories) {
         return (
-            <div className="transaction-list">
-                <h3>Recent Transactions</h3>
+            <div className="transaction-list" aria-busy="true">
+                <h3>{t(language, 'recentTransactions')}</h3>
                 <div className="transaction-item skeleton" />
                 <div className="transaction-item skeleton" />
                 <div className="transaction-item skeleton" />
@@ -135,20 +136,40 @@ export default function TransactionList({ limit, useFilter = false, useSearch = 
         ? `${t(language, 'transactions')} (${transactions.length})`
         : (useFilter ? t(language, 'transactions') : t(language, 'recentTransactions'));
 
+    const hasActiveSearch = useSearch && Boolean(
+        searchFilter.searchText ||
+        searchFilter.categoryId ||
+        searchFilter.type !== 'all' ||
+        searchFilter.tag
+    );
+
     return (
         <div className="transaction-list">
             <h3>{title}</h3>
             {transactions.length === 0 ? (
                 <div className="empty-state">
-                    <p className="empty-message">{t(language, 'noTransactions')}</p>
-                    {!useSearch && (
+                    <p className="empty-message">
+                        {hasActiveSearch
+                            ? t(language, 'noFilteredTransactions')
+                            : (useFilter ? t(language, 'noTransactionsInPeriod') : t(language, 'noTransactions'))}
+                    </p>
+                    {hasActiveSearch ? (
                         <button
+                            type="button"
                             className="empty-state-cta"
-                            onClick={() => setActiveTab('dashboard')}
+                            onClick={clearSearchFilter}
+                        >
+                            {t(language, 'clearFilters')}
+                        </button>
+                    ) : onAddTransaction ? (
+                        <button
+                            type="button"
+                            className="empty-state-cta"
+                            onClick={onAddTransaction}
                         >
                             {t(language, 'addFirstTransaction')}
                         </button>
-                    )}
+                    ) : null}
                 </div>
             ) : (
                 <ul>
@@ -163,7 +184,9 @@ export default function TransactionList({ limit, useFilter = false, useSearch = 
                                 onTouchEnd={(e) => handleTouchEnd(e)}
                             >
                                 <div className="tx-info">
-                                    <span className="tx-cat" style={{ backgroundColor: cat?.color }}>{cat?.name}</span>
+                                    <span className="tx-cat" style={{ backgroundColor: cat?.color }}>
+                                        {cat?.name || t(language, 'unknownCategory')}
+                                    </span>
                                     <span className="tx-date">{tx.date}</span>
                                     {tx.note && <span className="tx-note">{tx.note}</span>}
                                     {tx.tags && tx.tags.length > 0 && (
@@ -178,17 +201,41 @@ export default function TransactionList({ limit, useFilter = false, useSearch = 
                                     <span className={`tx-amount ${tx.type}`}>
                                         {tx.type === 'expense' ? '-' : '+'}{formatCurrency(tx.amount)}
                                     </span>
-                                    <button onClick={() => handleDuplicate(tx)} className="duplicate-btn" title="Duplicate">
-                                        <Copy size={14} />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDuplicate(tx)}
+                                        className="duplicate-btn"
+                                        title={t(language, 'duplicate')}
+                                        aria-label={t(language, 'duplicate')}
+                                    >
+                                        <Copy size={14} aria-hidden="true" />
                                     </button>
-                                    <button onClick={() => handleEdit(tx)} className="edit-btn" title="Edit">
-                                        <Pencil size={16} />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleEdit(tx)}
+                                        className="edit-btn"
+                                        title={t(language, 'edit')}
+                                        aria-label={t(language, 'edit')}
+                                    >
+                                        <Pencil size={16} aria-hidden="true" />
                                     </button>
-                                    <button onClick={() => handleDelete(tx.id)} className="delete-btn" title="Delete">×</button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(tx.id)}
+                                        className="delete-btn"
+                                        title={t(language, 'delete')}
+                                        aria-label={t(language, 'delete')}
+                                    >
+                                        ×
+                                    </button>
                                 </div>
-                                <div className="swipe-delete-bg" onClick={() => handleDelete(tx.id)}>
-                                    Delete
-                                </div>
+                                <button
+                                    type="button"
+                                    className="swipe-delete-bg"
+                                    onClick={() => handleDelete(tx.id)}
+                                >
+                                    {t(language, 'delete')}
+                                </button>
                             </li>
                         );
                     })}

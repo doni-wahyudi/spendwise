@@ -247,13 +247,14 @@ export default function TransactionForm({ onSuccess }: TransactionFormProps) {
                 </div>
             )}
 
-            {error && <div className="form-error">{error}</div>}
+            {error && <div className="form-error" role="alert">{error}</div>}
 
             <div className="form-group">
-                <div className="segmented-control">
+                <div className="segmented-control" role="group" aria-label={t(language, 'type')}>
                     <button
                         type="button"
                         className={type === 'expense' ? 'active-expense' : ''}
+                        aria-pressed={type === 'expense'}
                         onClick={() => setType('expense')}
                     >
                         {t(language, 'expense')}
@@ -261,6 +262,7 @@ export default function TransactionForm({ onSuccess }: TransactionFormProps) {
                     <button
                         type="button"
                         className={type === 'income' ? 'active-income' : ''}
+                        aria-pressed={type === 'income'}
                         onClick={() => setType('income')}
                     >
                         {t(language, 'income')}
@@ -269,9 +271,13 @@ export default function TransactionForm({ onSuccess }: TransactionFormProps) {
             </div>
 
             <div className="form-group">
+                <label htmlFor="tx-amount-input" className="form-field-label">
+                    {t(language, 'amount')}
+                </label>
                 <div className="amount-input-wrapper">
-                    <span className="currency-prefix">Rp</span>
+                    <span className="currency-prefix" aria-hidden="true">Rp</span>
                     <input
+                        id="tx-amount-input"
                         type="text"
                         inputMode="numeric"
                         placeholder="0"
@@ -285,87 +291,113 @@ export default function TransactionForm({ onSuccess }: TransactionFormProps) {
                         className="scan-receipt-btn"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isScanning}
-                        title={t(language, 'scanReceipt')}
+                        title={t(language, 'cameraCapture')}
+                        aria-label={t(language, 'cameraCapture')}
                     >
-                        {isScanning ? <Loader size={18} className="spin" /> : <Camera size={18} />}
+                        {isScanning ? <Loader size={18} className="spin" aria-hidden="true" /> : <Camera size={18} aria-hidden="true" />}
                     </button>
                     <button
                         type="button"
                         className="scan-receipt-btn upload-btn"
                         onClick={() => galleryInputRef.current?.click()}
                         disabled={isScanning}
-                        title={t(language, 'scanReceipt')}
+                        title={t(language, 'uploadFromGallery')}
+                        aria-label={t(language, 'uploadFromGallery')}
                     >
-                        <Upload size={18} />
+                        <Upload size={18} aria-hidden="true" />
                     </button>
-                    {/* Camera capture input */}
                     <input
                         ref={fileInputRef}
                         type="file"
                         accept="image/*"
                         capture="environment"
                         onChange={handleScanReceipt}
-                        style={{ display: 'none' }}
+                        className="visually-hidden-input"
+                        tabIndex={-1}
+                        aria-hidden="true"
                     />
-                    {/* Gallery upload input (no capture attribute) */}
                     <input
                         ref={galleryInputRef}
                         type="file"
                         accept="image/*"
                         onChange={handleScanReceipt}
-                        style={{ display: 'none' }}
+                        className="visually-hidden-input"
+                        tabIndex={-1}
+                        aria-hidden="true"
                     />
                 </div>
             </div>
 
             <div className="form-row two-col">
-                <select
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    required
-                >
-                    <option value="" disabled>{t(language, 'selectCategory')}</option>
-                    {filteredCategories.map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                </select>
-
-                {filteredAccounts && filteredAccounts.length > 0 && (
+                <div className="form-group">
+                    <label htmlFor="tx-category-select" className="form-field-label">
+                        {t(language, 'category')}
+                    </label>
                     <select
-                        value={accountId}
-                        onChange={(e) => setAccountId(e.target.value)}
+                        id="tx-category-select"
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        required
                     >
-                        {filteredAccounts.map(a => (
-                            <option key={a.id} value={a.id}>
-                                {a.isFavorite ? '⭐ ' : ''}{a.name}
-                            </option>
+                        <option value="" disabled>{t(language, 'selectCategory')}</option>
+                        {filteredCategories.map(c => (
+                            <option key={c.id} value={c.id}>{c.name}</option>
                         ))}
                     </select>
+                </div>
+
+                {filteredAccounts && filteredAccounts.length > 0 && (
+                    <div className="form-group">
+                        <label htmlFor="tx-account-select" className="form-field-label">
+                            {t(language, 'account')}
+                        </label>
+                        <select
+                            id="tx-account-select"
+                            value={accountId}
+                            onChange={(e) => setAccountId(e.target.value)}
+                        >
+                            {filteredAccounts.map(a => (
+                                <option key={a.id} value={a.id}>
+                                    {a.name}{a.isFavorite ? ` (${t(language, 'favorite')})` : ''}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 )}
             </div>
 
             <div className="form-row two-col">
-                <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                />
-                <NoteAutocomplete
-                    value={note}
-                    onChange={setNote}
-                    history={noteHistory}
-                    placeholder={t(language, 'noteOptional')}
-                    language={language}
-                    onSelectSuggestion={(item) => {
-                        // Auto-prefill category if not yet chosen and the suggested item has a valid category for current type
-                        if (!categoryId && item.categoryId) {
-                            const matchedCat = categories?.find(
-                                c => c.id === item.categoryId && (c.type === type || c.type === 'both')
-                            );
-                            if (matchedCat) setCategoryId(matchedCat.id.toString());
-                        }
-                    }}
-                />
+                <div className="form-group">
+                    <label htmlFor="tx-date-input" className="form-field-label">
+                        {t(language, 'date')}
+                    </label>
+                    <input
+                        id="tx-date-input"
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                    />
+                </div>
+                <div className="form-group">
+                    <label htmlFor="tx-note-input" className="form-field-label">
+                        {t(language, 'note')}
+                    </label>
+                    <NoteAutocomplete
+                        value={note}
+                        onChange={setNote}
+                        history={noteHistory}
+                        placeholder={t(language, 'noteOptional')}
+                        language={language}
+                        onSelectSuggestion={(item) => {
+                            if (!categoryId && item.categoryId) {
+                                const matchedCat = categories?.find(
+                                    c => c.id === item.categoryId && (c.type === type || c.type === 'both')
+                                );
+                                if (matchedCat) setCategoryId(matchedCat.id.toString());
+                            }
+                        }}
+                    />
+                </div>
             </div>
 
             <div className="form-group">

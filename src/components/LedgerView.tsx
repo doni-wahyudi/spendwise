@@ -31,6 +31,7 @@ import {
     AlertCircle
 } from 'lucide-react';
 import { t } from '../i18n/translations';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 type StatusFilter = 'active' | 'all' | 'settled';
 
@@ -415,45 +416,64 @@ export default function LedgerView() {
         };
     }, [ledgerItems]);
 
+    useEscapeKey(showForm, resetForm);
+    useEscapeKey(Boolean(payingItem), handleClosePaymentModal);
+
     if (!ledgerItems) {
         return (
-            <div className="ledger-view">
-                <div className="skeleton" style={{ height: 240, borderRadius: 16 }} />
+            <div className="ledger-view" aria-busy="true">
+                <div className="screen-header">
+                    <div className="screen-header-text">
+                        <h2 className="screen-title">{t(language, 'ledger')}</h2>
+                        <p className="screen-subtitle">{t(language, 'ledgerSubtitle')}</p>
+                    </div>
+                </div>
+                <div className="skeleton" style={{ height: 240, borderRadius: 12 }} />
             </div>
         );
     }
 
     return (
         <div className="ledger-view">
-            {/* Top KPI Summary Cards */}
+            <div className="screen-header">
+                <div className="screen-header-text">
+                    <h2 className="screen-title">{t(language, 'ledger')}</h2>
+                    <p className="screen-subtitle">{t(language, 'ledgerSubtitle')}</p>
+                </div>
+            </div>
+
             <div className="ledger-summary">
-                <div
-                    className={`summary-card receivable ${activeTab === 'receivable' ? 'active-summary' : ''}`}
+                <button
+                    type="button"
+                    aria-pressed={activeTab === 'receivable'}
+                    className={`summary-card ledger-summary-btn receivable ${activeTab === 'receivable' ? 'active-summary' : ''}`}
                     onClick={() => setActiveTab('receivable')}
                 >
                     <div className="summary-header">
-                        <span className="label"><ArrowDownLeft size={15} /> {t(language, 'toReceive')}</span>
+                        <span className="label"><ArrowDownLeft size={15} aria-hidden="true" /> {t(language, 'toReceive')}</span>
                         <span className="sub-badge">{t(language, 'remaining')}</span>
                     </div>
-                    <span className="amount">{formatCurrency(metrics.remainingReceivable)}</span>
+                    <span className="amount ledger-amount">{formatCurrency(metrics.remainingReceivable)}</span>
                     <div className="summary-footer">
                         <span>{t(language, 'paidSoFar')}: {formatCurrency(metrics.collectedReceivable)}</span>
                     </div>
-                </div>
+                </button>
 
-                <div
-                    className={`summary-card payable ${activeTab === 'payable' ? 'active-summary' : ''}`}
+                <button
+                    type="button"
+                    aria-pressed={activeTab === 'payable'}
+                    className={`summary-card ledger-summary-btn payable ${activeTab === 'payable' ? 'active-summary' : ''}`}
                     onClick={() => setActiveTab('payable')}
                 >
                     <div className="summary-header">
-                        <span className="label"><ArrowUpRight size={15} /> {t(language, 'toPay')}</span>
+                        <span className="label"><ArrowUpRight size={15} aria-hidden="true" /> {t(language, 'toPay')}</span>
                         <span className="sub-badge">{t(language, 'remaining')}</span>
                     </div>
-                    <span className="amount">{formatCurrency(metrics.remainingPayable)}</span>
+                    <span className="amount ledger-amount">{formatCurrency(metrics.remainingPayable)}</span>
                     <div className="summary-footer">
                         <span>{t(language, 'paidSoFar')}: {formatCurrency(metrics.settledPayable)}</span>
                     </div>
-                </div>
+                </button>
             </div>
 
             {/* Type Switcher Tabs */}
@@ -631,37 +651,46 @@ export default function LedgerView() {
                                         )}
 
                                         <button
+                                            type="button"
                                             className={`history-toggle-btn ${isExpanded ? 'expanded' : ''}`}
                                             onClick={() => setExpandedHistoryId(isExpanded ? null : item.id!)}
                                             title={t(language, 'paymentHistory')}
+                                            aria-label={t(language, 'paymentHistory')}
+                                            aria-expanded={isExpanded}
                                         >
-                                            <History size={14} />
+                                            <History size={14} aria-hidden="true" />
                                             <span>{paymentsCount > 0 ? `(${paymentsCount})` : ''}</span>
-                                            {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                            {isExpanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                                         </button>
                                     </div>
 
                                     <div className="right-actions">
                                         <button
+                                            type="button"
                                             className="quick-toggle-btn"
                                             onClick={() => handleQuickTogglePaid(item)}
                                             title={status === 'paid' ? t(language, 'markAsUnpaid') : t(language, 'payFull')}
+                                            aria-label={status === 'paid' ? t(language, 'markAsUnpaid') : t(language, 'payFull')}
                                         >
-                                            <Check size={14} />
+                                            <Check size={14} aria-hidden="true" />
                                         </button>
                                         <button
+                                            type="button"
                                             className="edit-btn"
                                             onClick={() => handleEdit(item)}
                                             title={t(language, 'edit')}
+                                            aria-label={t(language, 'edit')}
                                         >
-                                            <Edit2 size={14} />
+                                            <Edit2 size={14} aria-hidden="true" />
                                         </button>
                                         <button
+                                            type="button"
                                             className="delete-btn"
                                             onClick={() => handleDelete(item)}
                                             title={t(language, 'delete')}
+                                            aria-label={t(language, 'delete')}
                                         >
-                                            <Trash2 size={14} />
+                                            <Trash2 size={14} aria-hidden="true" />
                                         </button>
                                     </div>
                                 </div>
@@ -728,20 +757,30 @@ export default function LedgerView() {
                 )}
             </div>
 
-            {/* ========================================================================= */}
-            {/* ADD / EDIT MODAL */}
-            {/* ========================================================================= */}
             {showForm && (
                 <div className="modal-overlay" onClick={resetForm}>
-                    <div className="modal-content compact ledger-modal" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content compact ledger-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="ledger-form-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3>
-                                <BookOpen size={18} />
+                            <h3 id="ledger-form-title">
+                                <BookOpen size={18} aria-hidden="true" />
                                 {editingId
                                     ? (activeTab === 'receivable' ? (language === 'id' ? 'Edit Piutang' : 'Edit Receivable') : (language === 'id' ? 'Edit Hutang' : 'Edit Payable'))
                                     : (activeTab === 'receivable' ? t(language, 'addReceivable') : t(language, 'addPayable'))}
                             </h3>
-                            <button onClick={resetForm}><X size={20} /></button>
+                            <button
+                                type="button"
+                                onClick={resetForm}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
                         </div>
 
                         <form onSubmit={handleSubmit} className="ledger-form">
@@ -844,18 +883,28 @@ export default function LedgerView() {
                 </div>
             )}
 
-            {/* ========================================================================= */}
-            {/* PARTIAL / FULL PAYMENT MODAL */}
-            {/* ========================================================================= */}
             {payingItem && (
                 <div className="modal-overlay" onClick={handleClosePaymentModal}>
-                    <div className="modal-content compact ledger-modal" onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content compact ledger-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="ledger-payment-title"
+                        onClick={e => e.stopPropagation()}
+                    >
                         <div className="modal-header">
-                            <h3>
-                                <CreditCard size={18} />
-                                {t(language, 'recordPayment')} — {payingItem.personName}
+                            <h3 id="ledger-payment-title">
+                                <CreditCard size={18} aria-hidden="true" />
+                                {t(language, 'recordPayment')}: {payingItem.personName}
                             </h3>
-                            <button onClick={handleClosePaymentModal}><X size={20} /></button>
+                            <button
+                                type="button"
+                                onClick={handleClosePaymentModal}
+                                aria-label={t(language, 'close')}
+                                title={t(language, 'close')}
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
                         </div>
 
                         <form onSubmit={handleRecordPayment} className="ledger-form">

@@ -124,18 +124,24 @@ export default function CategorySpendingTable({ className = '', showBudget = tru
 
                 <div className="layout-toggle-group">
                     <button
+                        type="button"
                         className={`layout-toggle-btn ${viewLayout === 'table' ? 'active' : ''}`}
                         onClick={() => setViewLayout('table')}
                         title="Grid Table Layout"
+                        aria-label="Grid Table Layout"
+                        aria-pressed={viewLayout === 'table'}
                     >
-                        <TableIcon size={14} />
+                        <TableIcon size={14} aria-hidden="true" />
                     </button>
                     <button
+                        type="button"
                         className={`layout-toggle-btn ${viewLayout === 'cards' ? 'active' : ''}`}
                         onClick={() => setViewLayout('cards')}
                         title="List Card Layout"
+                        aria-label="List Card Layout"
+                        aria-pressed={viewLayout === 'cards'}
                     >
-                        <LayoutList size={14} />
+                        <LayoutList size={14} aria-hidden="true" />
                     </button>
                 </div>
             </div>
@@ -145,29 +151,29 @@ export default function CategorySpendingTable({ className = '', showBudget = tru
                     <table className="modern-spending-table">
                         <thead>
                             <tr>
-                                <th onClick={() => handleSort('name')} className="sortable-col col-category">
-                                    <div className="th-content">
+                                <th className="sortable-col col-category" aria-sort={sortField === 'name' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button type="button" className="th-sort-btn" onClick={() => handleSort('name')}>
                                         <span>Category</span>
-                                        <ArrowUpDown size={11} className={sortField === 'name' ? 'active-sort' : ''} />
-                                    </div>
+                                        <ArrowUpDown size={11} className={sortField === 'name' ? 'active-sort' : ''} aria-hidden="true" />
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort('count')} className="sortable-col col-count text-center">
-                                    <div className="th-content center">
+                                <th className="sortable-col col-count text-center" aria-sort={sortField === 'count' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button type="button" className="th-sort-btn" onClick={() => handleSort('count')}>
                                         <span>Count</span>
-                                        <ArrowUpDown size={11} className={sortField === 'count' ? 'active-sort' : ''} />
-                                    </div>
+                                        <ArrowUpDown size={11} className={sortField === 'count' ? 'active-sort' : ''} aria-hidden="true" />
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort('amount')} className="sortable-col col-amount text-right">
-                                    <div className="th-content right">
+                                <th className="sortable-col col-amount text-right" aria-sort={sortField === 'amount' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button type="button" className="th-sort-btn" onClick={() => handleSort('amount')}>
                                         <span>Total Spent</span>
-                                        <ArrowUpDown size={11} className={sortField === 'amount' ? 'active-sort' : ''} />
-                                    </div>
+                                        <ArrowUpDown size={11} className={sortField === 'amount' ? 'active-sort' : ''} aria-hidden="true" />
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort('percentage')} className="sortable-col col-share">
-                                    <div className="th-content">
+                                <th className="sortable-col col-share" aria-sort={sortField === 'percentage' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button type="button" className="th-sort-btn" onClick={() => handleSort('percentage')}>
                                         <span>Share</span>
-                                        <ArrowUpDown size={11} className={sortField === 'percentage' ? 'active-sort' : ''} />
-                                    </div>
+                                        <ArrowUpDown size={11} className={sortField === 'percentage' ? 'active-sort' : ''} aria-hidden="true" />
+                                    </button>
                                 </th>
                                 {showBudget && !compact && (
                                     <th className="col-budget text-center">

@@ -1218,6 +1218,936 @@ body[data-theme="light"] .record-item {
     cursor: not-allowed;
 }
 
+/* =========================================================
+   Mobile Polish: phone layout, readability & touch fixes
+   ========================================================= */
+
+/* Keep form controls at 16px on touch widths to prevent iOS focus zoom */
+@media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .tx-date,
+    .record-date,
+    .activity-date {
+        white-space: nowrap;
+    }
+
+    /* Comfortable 44px touch targets for icon actions */
+    .modal-header button,
+    .onboarding-close,
+    .period-nav .nav-arrow,
+    .scan-receipt-btn,
+    .duplicate-btn,
+    .edit-btn,
+    .delete-btn,
+    .record-actions button,
+    .acc-icon-btn,
+    .cat-icon-btn,
+    .edit-cat-btn,
+    .delete-cat-btn,
+    .clear-search-btn,
+    .toast-close,
+    .tx-action-btn,
+    .quick-toggle-btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 639px) {
+    /* Header & shell */
+    .app-header {
+        gap: var(--space-2);
+        min-height: 54px;
+        padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
+    }
+
+    .header-brand h1 {
+        font-size: 1.15rem;
+    }
+
+    .header-actions {
+        gap: 6px;
+    }
+
+    .sync-badge {
+        min-height: 40px;
+        padding: 0.35rem 0.55rem;
+    }
+
+    .sync-badge-text {
+        text-transform: capitalize;
+    }
+
+    .app-content {
+        padding: var(--space-3);
+        padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .fab {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Bottom-sheet modals */
+    .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .modal-overlay .modal-content {
+        width: 100%;
+        max-width: 100%;
+        max-height: 92dvh;
+        border-radius: 20px 20px 0 0;
+        border-bottom: none;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .modal-content.transaction-modal,
+    .modal-content.transaction-modal.compact {
+        max-width: 100%;
+    }
+
+    .settings-modal-overlay {
+        align-items: flex-end;
+        padding-top: 0;
+    }
+
+    .settings-modal {
+        display: flex;
+        flex-direction: column;
+        max-height: 92dvh;
+        overflow: hidden;
+    }
+
+    .settings-modal > .modal-header {
+        flex-shrink: 0;
+    }
+
+    .settings-modal .settings-view.tabbed {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .settings-modal .settings-tabs {
+        flex-shrink: 0;
+    }
+
+    .settings-modal .settings-content {
+        flex: 1;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Settings tabs: icon + label in a 4-column grid */
+    .settings-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 0;
+        overflow: visible;
+    }
+
+    .settings-tabs button {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-height: 56px;
+        padding: 6px 2px;
+        font-size: 0.68rem;
+        text-align: center;
+    }
+
+    .settings-tabs button span {
+        display: inline;
+    }
+
+    /* Accounts */
+    .accounts-view {
+        gap: var(--space-4);
+    }
+
+    .account-card {
+        padding: 14px 12px;
+        gap: 12px;
+    }
+
+    .account-card-header {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+
+    .account-actions-toolbar {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .acc-icon-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .account-card-body {
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        padding: 12px;
+    }
+
+    .acc-balance-num {
+        font-size: 1.2rem;
+    }
+
+    .account-card-footer {
+        gap: 8px;
+        font-size: 0.78rem;
+    }
+
+    .account-activity-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .account-activity-section {
+        padding: 14px;
+    }
+
+    .account-period-filter-section {
+        padding: 12px;
+    }
+
+    .account-period-pills-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .period-pill-btn {
+        justify-content: center;
+        min-height: 40px;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    .account-metrics-strip {
+        gap: 10px;
+    }
+
+    .metric-box {
+        padding: 12px 14px;
+    }
+
+    .item-left-block {
+        width: 100%;
+        align-items: flex-start;
+    }
+
+    .activity-icon-bubble {
+        margin-top: 2px;
+    }
+
+    .item-right-block {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .activity-title {
+        font-size: 0.9rem;
+    }
+
+    .account-tx-control-bar {
+        gap: 10px;
+    }
+
+    .tx-filter-pills {
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .tx-filter-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tx-filter-pills button {
+        flex: 0 0 auto;
+        min-height: 40px;
+        padding: 0.4rem 0.65rem;
+        white-space: nowrap;
+    }
+
+    .account-search-wrapper {
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* Dashboard analytics headers */
+    .comparison-header,
+    .chart-header {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .chart-type-toggle button {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 8px;
+        justify-content: center;
+    }
+
+    .month-nav {
+        flex-shrink: 0;
+        gap: 4px;
+        margin-left: auto;
+    }
+
+    .month-nav span {
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    /* Records */
+    .records-list {
+        padding: 12px;
+    }
+
+    .record-item {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "dot details amount"
+            ". actions actions";
+        column-gap: 10px;
+        row-gap: 6px;
+        align-items: start;
+        padding: 12px;
+        margin-bottom: 8px;
+    }
+
+    .record-main {
+        display: contents;
+    }
+
+    .record-main .cat-dot {
+        grid-area: dot;
+        width: 9px;
+        height: 9px;
+        margin-top: 6px;
+    }
+
+    .record-details {
+        grid-area: details;
+        gap: 3px;
+    }
+
+    .record-amount {
+        grid-area: amount;
+        align-self: start;
+        margin-left: 0;
+        padding-left: 0;
+        font-size: 0.92rem;
+    }
+
+    .record-actions {
+        grid-area: actions;
+        justify-self: end;
+        gap: 4px;
+    }
+
+    .record-category {
+        font-size: 0.93rem;
+    }
+
+    .record-note {
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+    }
+
+    .tag-badge {
+        font-size: 0.68rem;
+    }
+
+    /* Dashboard transaction rows */
+    .transaction-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+        margin-bottom: 8px;
+    }
+
+    .tx-info {
+        width: 100%;
+        gap: 4px;
+    }
+
+    .tx-date {
+        font-size: 0.76rem;
+    }
+
+    .tx-cat {
+        padding: 2px 8px;
+        font-size: 0.72rem;
+    }
+
+    .tx-note {
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+    }
+
+    .tx-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .tx-amount-group {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 6px;
+        margin-left: 0;
+    }
+
+    .tx-amount {
+        margin-right: auto;
+        font-size: 1rem;
+    }
+
+    .tx-amount-group .duplicate-btn,
+    .tx-amount-group .edit-btn,
+    .tx-amount-group .delete-btn {
+        background: var(--surface-2);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-xs);
+    }
+
+    /* Search & filters */
+    .search-input-wrapper {
+        margin-bottom: 8px;
+    }
+
+    .filter-row {
+        gap: 8px;
+    }
+
+    .filter-type-buttons {
+        margin-top: 8px;
+    }
+
+    .filter-type-buttons button {
+        flex: 1;
+        min-height: 44px;
+        padding: 8px 10px;
+        font-size: 0.82rem;
+    }
+
+    .filter-row .filter-select {
+        min-width: 0;
+    }
+
+    .search-input::placeholder,
+    .account-search-input::placeholder,
+    .report-search-box input::placeholder {
+        font-size: 0.875rem;
+    }
+
+    .period-selector button {
+        min-height: 44px;
+    }
+
+    /* Reports */
+    .reports-view-container {
+        gap: 14px;
+        padding-bottom: 0;
+    }
+
+    .reports-section .section-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .reports-section .section-header h3 {
+        width: 100%;
+    }
+
+    .reports-section .section-header-actions {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .reports-section .period-toggle {
+        flex: 1 1 auto;
+    }
+
+    .reports-section .period-toggle button {
+        flex: 1;
+        min-height: 44px;
+        padding: 8px 12px;
+    }
+
+    .reports-section .open-full-report-action-btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    .reports-section .report-summary .summary-item {
+        min-width: 0;
+        padding: 10px 6px;
+    }
+
+    .reports-section .report-summary .value {
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+    }
+
+    .reports-actions-group {
+        flex-wrap: wrap;
+    }
+
+    .report-action-btn {
+        min-height: 44px;
+    }
+
+    .report-period-card {
+        padding: 12px;
+    }
+
+    .period-type-pills {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible;
+    }
+
+    .period-pill {
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 6px;
+        font-size: 0.78rem;
+        line-height: 1.25;
+        white-space: normal;
+    }
+
+    .period-stepper-bar {
+        padding: 4px 8px;
+    }
+
+    .breakdown-type-toggle {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .type-btn {
+        justify-content: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 8px 6px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+    }
+
+    .breakdown-header-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .breakdown-tools {
+        width: 100%;
+    }
+
+    .report-search-box {
+        flex: 1 1 150px;
+        min-width: 0;
+    }
+
+    .report-search-box input {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .breakdown-sort-bar {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+
+    .bulk-btn {
+        min-height: 44px;
+        padding: 6px 10px;
+    }
+
+    .sort-pill {
+        min-height: 40px;
+        padding: 4px 10px;
+    }
+
+    .category-card-header {
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .cat-title-group {
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .cat-text-info {
+        min-width: 0;
+    }
+
+    .cat-text-info h4 {
+        font-size: 0.95rem;
+        overflow-wrap: anywhere;
+    }
+
+    .cat-meta-sub {
+        font-size: 0.72rem;
+    }
+
+    .cat-amount-group {
+        flex-shrink: 0;
+        gap: 8px;
+    }
+
+    .amount-val {
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    .cat-budget-inline-status {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 12px;
+    }
+
+    .exec-card {
+        padding: 14px;
+    }
+
+    .exec-amount {
+        font-size: 1.3rem;
+    }
+
+    .ratio-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .section-title-row {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .section-title-row h3 {
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    .chart-total-tag {
+        padding: 3px 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    /* Ledger */
+    .ledger-view {
+        gap: 14px;
+    }
+
+    .ledger-summary {
+        gap: 10px;
+    }
+
+    .ledger-summary .summary-card {
+        padding: 12px;
+    }
+
+    .ledger-summary .summary-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .ledger-summary .label {
+        font-size: 0.78rem;
+    }
+
+    .ledger-summary .sub-badge {
+        padding: 2px 6px;
+        font-size: 0.62rem;
+    }
+
+    .ledger-summary .amount {
+        font-size: 1.2rem;
+    }
+
+    .ledger-summary .summary-footer {
+        font-size: 0.72rem;
+    }
+
+    .ledger-card {
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .ledger-card-header {
+        gap: 8px;
+    }
+
+    .person-block {
+        min-width: 0;
+    }
+
+    .person-name {
+        overflow: hidden;
+        font-size: 0.96rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ledger-amounts-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 14px;
+        padding: 12px;
+    }
+
+    .amount-col.primary {
+        grid-column: 1 / -1;
+    }
+
+    .amount-value {
+        font-size: 1.2rem;
+    }
+
+    .amount-subvalue {
+        font-size: 0.86rem;
+    }
+
+    .ledger-actions-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .left-actions {
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .right-actions {
+        gap: 4px;
+        margin-left: auto;
+    }
+
+    .record-payment-btn,
+    .history-toggle-btn {
+        min-height: 44px;
+        white-space: nowrap;
+    }
+
+    .ledger-filter-pills button,
+    .ledger-add-btn,
+    .ledger-tabs button {
+        min-height: 44px;
+    }
+
+    /* Categories & tags in settings */
+    .category-item {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .category-info {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .category-name {
+        overflow-wrap: anywhere;
+    }
+
+    .category-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .category-actions .set-budget-btn,
+    .category-actions .budget-edit {
+        order: 10;
+        flex: 1 1 100%;
+    }
+
+    .category-actions .set-budget-btn {
+        width: 100%;
+    }
+
+    .cat-icon-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .set-budget-btn,
+    .save-budget-btn {
+        min-height: 44px;
+        padding: 8px 10px;
+    }
+
+    .category-actions .budget-edit {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .category-actions .budget-edit input {
+        flex: 1 1 100px;
+        min-width: 0;
+        width: auto;
+    }
+
+    .tag-manager .add-tag-form {
+        padding: 0;
+        gap: 8px;
+    }
+
+    .add-tag-form .add-btn {
+        min-height: 44px;
+        justify-content: center;
+    }
+
+    .tag-manager .empty-message {
+        margin: 0;
+        padding: 8px 0;
+    }
+
+    .tag-item {
+        gap: 8px;
+        padding: 8px 10px;
+    }
+
+    .tag-actions {
+        flex-shrink: 0;
+        gap: 6px;
+    }
+
+    .tag-actions .rename-btn,
+    .tag-actions .delete-btn {
+        min-height: 40px;
+        padding: 6px 10px;
+    }
+
+    /* Heat map calendar */
+    .heatmap-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .heatmap-header h3 {
+        font-size: 0.92rem;
+        white-space: nowrap;
+    }
+
+    .month-nav {
+        gap: 4px;
+        margin-left: auto;
+    }
+
+    .month-nav button {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .month-nav span {
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    .weekday-label {
+        font-size: 0.68rem;
+    }
+
+    .calendar-cell {
+        font-size: 0.74rem;
+    }
+
+    .calendar-cell .day-amount {
+        font-size: 0.6rem;
+    }
+
+    .heatmap-stats .label {
+        font-size: 0.68rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-actions:has(.header-install-btn) .sync-badge-text {
+        display: none;
+    }
+}
+
+@media (max-width: 360px) {
+    .header-brand h1 {
+        font-size: 1.05rem;
+    }
+
+    .sync-badge-text {
+        display: none;
+    }
+
+    .bottom-nav button {
+        font-size: 0.64rem;
+        letter-spacing: 0;
+    }
+
+    .tx-filter-pills {
+        gap: 2px;
+        padding: 2px;
+    }
+
+    .tx-filter-pills button {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.72rem;
+    }
+
+    .category-actions {
+        gap: 4px;
+    }
+
+    .category-actions .cat-icon-btn,
+    .category-actions .edit-cat-btn,
+    .category-actions .delete-cat-btn {
+        min-width: 42px;
+        min-height: 42px;
+    }
+}
+
 /* Reduced Motion Accessibility (R-39) */
 @media (prefers-reduced-motion: reduce) {
     *,

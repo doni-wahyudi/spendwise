@@ -106,7 +106,7 @@ export default function SyncStatusBadge({ onOpenSettings }: SyncStatusBadgeProps
                 >
                     <CloudOff size={13} aria-hidden="true" />
                     <span className="sync-badge-text">
-                        {pendingCount} {t(language, 'unsyncedShort')}
+                        {t(language, 'unsyncedShort')}
                     </span>
                     <span className="sync-count-pill warning">{pendingCount}</span>
                 </button>

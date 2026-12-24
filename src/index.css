@@ -4733,7 +4733,7 @@ body[data-theme="light"] .history-btn {
    LEDGER VIEW (HUTANG - PIUTANG)
    ================================= */
 .ledger-view {
-    padding: 1rem;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 1.15rem;
@@ -7800,6 +7800,7 @@ body[data-theme="light"] .tx-date-badge {
     padding: 1.15rem 1.25rem;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 0.95rem;
     cursor: pointer;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);

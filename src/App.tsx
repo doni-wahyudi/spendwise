@@ -186,7 +186,7 @@ function App() {
                     {canInstall && (
                         <button
                             type="button"
-                            className="header-settings-btn"
+                            className="header-settings-btn header-install-btn"
                             onClick={handleInstallApp}
                             title={t(language, 'installApp')}
                             aria-label={t(language, 'installApp')}

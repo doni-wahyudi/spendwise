@@ -158,6 +158,10 @@ interface Translations {
     allSyncedHint: string;
     localModeTitle: string;
     localModeHint: string;
+    // ── PWA Install ──
+    installApp: string; installAppDesc: string; installAction: string;
+    installInstalled: string; installIosHint: string;
+    installUnavailable: string; installAccepted: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -351,6 +355,13 @@ const translations: Record<Language, Translations> = {
         allSyncedHint: 'Semua data di perangkat cocok dengan database cloud.',
         localModeTitle: 'Mode Lokal',
         localModeHint: 'Data disimpan secara lokal di perangkat. Masuk untuk mengaktifkan sinkronisasi multi-perangkat.',
+        installApp: 'Instal Aplikasi',
+        installAppDesc: 'Pasang SpendWise di perangkat Anda untuk akses cepat, tampilan layar penuh, dan dukungan offline.',
+        installAction: 'Instal Sekarang',
+        installInstalled: 'SpendWise sudah terpasang di perangkat ini.',
+        installIosHint: 'Di Safari, ketuk tombol Bagikan lalu pilih "Tambahkan ke Layar Utama".',
+        installUnavailable: 'Instalasi belum tersedia di browser ini. Buka menu browser lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".',
+        installAccepted: 'SpendWise dipasang sebagai aplikasi.',
     },
 
     en: {
@@ -542,6 +553,13 @@ const translations: Record<Language, Translations> = {
         allSyncedHint: 'All device data matches the cloud database.',
         localModeTitle: 'Local Mode',
         localModeHint: 'Data is stored locally on this device. Sign in to enable multi-device cloud sync.',
+        installApp: 'Install App',
+        installAppDesc: 'Install SpendWise on your device for quick access, full-screen display, and offline support.',
+        installAction: 'Install Now',
+        installInstalled: 'SpendWise is already installed on this device.',
+        installIosHint: 'In Safari, tap the Share button, then choose "Add to Home Screen".',
+        installUnavailable: 'Installation is not available in this browser yet. Open the browser menu and choose "Install app" or "Add to Home Screen".',
+        installAccepted: 'SpendWise has been installed as an app.',
     }
 };
 

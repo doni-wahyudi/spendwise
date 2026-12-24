@@ -20,6 +20,7 @@ import CurrencyConverter from './CurrencyConverter';
 import HapticToggle from './HapticToggle';
 import CloudBackup from './CloudBackup';
 import TagManager from './TagManager';
+import InstallApp from './InstallApp';
 import { seedDatabase } from '../db/seed';
 import { seedAccounts } from '../db/seedAccounts';
 import { t } from '../i18n/translations';
@@ -281,6 +282,7 @@ export default function SettingsView() {
                         <LanguageToggle />
                         <HapticToggle />
                         <CurrencyConverter />
+                        <InstallApp />
                     </div>
                 )}
 

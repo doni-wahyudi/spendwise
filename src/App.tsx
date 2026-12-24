@@ -28,7 +28,8 @@ import { useBudgetAlerts } from './hooks/useBudgetAlerts';
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { processRecurringTransactions } from './db/recurring';
 import { useToast } from './store/useToast';
-import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText } from 'lucide-react';
+import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText, Download } from 'lucide-react';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { t } from './i18n/translations';
 
 function App() {
@@ -36,7 +37,15 @@ function App() {
     const [showTransactionModal, setShowTransactionModal] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const { addToast } = useToast();
+    const { canInstall, promptInstall } = usePwaInstall();
     const recurringProcessed = useRef(false);
+
+    const handleInstallApp = async () => {
+        const outcome = await promptInstall();
+        if (outcome === 'accepted') {
+            addToast(t(language, 'installAccepted'), 'success');
+        }
+    };
 
     // Sync salaryDay from database
     const dbSalarySetting = useLiveQuery(() => db.settings.get('salaryDay'));
@@ -174,6 +183,17 @@ function App() {
                     })}
                 </nav>
                 <div className="header-actions">
+                    {canInstall && (
+                        <button
+                            type="button"
+                            className="header-settings-btn"
+                            onClick={handleInstallApp}
+                            title={t(language, 'installApp')}
+                            aria-label={t(language, 'installApp')}
+                        >
+                            <Download size={20} aria-hidden="true" />
+                        </button>
+                    )}
                     <SyncStatusBadge onOpenSettings={() => setShowSettings(true)} />
                     <button
                         type="button"

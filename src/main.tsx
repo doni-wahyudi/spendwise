@@ -28,11 +28,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </React.StrictMode>,
 )
 
-// Register Service Worker in production
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Register Service Worker for installability and offline support.
+// Dev registrations use a bypass mode so Vite HMR is not cached.
+if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        const swUrl = `${import.meta.env.BASE_URL}sw.js`;
-        navigator.serviceWorker.register(swUrl)
+        const swUrl = import.meta.env.DEV
+            ? `${import.meta.env.BASE_URL}sw.js?dev=1`
+            : `${import.meta.env.BASE_URL}sw.js`;
+        navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL })
             .then((reg) => {
                 console.log('ServiceWorker registration successful with scope: ', reg.scope);
             })

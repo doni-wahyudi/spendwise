@@ -162,6 +162,11 @@ interface Translations {
     installApp: string; installAppDesc: string; installAction: string;
     installInstalled: string; installIosHint: string;
     installUnavailable: string; installAccepted: string;
+    // ── App Updates ──
+    updateAvailableTitle: string; updateAvailableDesc: string;
+    refreshApp: string; updatingApp: string;
+    checkForUpdates: string; checkingUpdates: string;
+    upToDate: string; updateCheckFailed: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -362,6 +367,14 @@ const translations: Record<Language, Translations> = {
         installIosHint: 'Di Safari, ketuk tombol Bagikan lalu pilih "Tambahkan ke Layar Utama".',
         installUnavailable: 'Instalasi belum tersedia di browser ini. Buka menu browser lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".',
         installAccepted: 'SpendWise dipasang sebagai aplikasi.',
+        updateAvailableTitle: 'Pembaruan Baru Tersedia',
+        updateAvailableDesc: 'Muat ulang aplikasi untuk mendapatkan versi terbaru.',
+        refreshApp: 'Muat Ulang',
+        updatingApp: 'Memperbarui...',
+        checkForUpdates: 'Cek Pembaruan',
+        checkingUpdates: 'Memeriksa...',
+        upToDate: 'Aplikasi sudah versi terbaru.',
+        updateCheckFailed: 'Gagal memeriksa pembaruan. Coba lagi saat online.',
     },
 
     en: {
@@ -560,6 +573,14 @@ const translations: Record<Language, Translations> = {
         installIosHint: 'In Safari, tap the Share button, then choose "Add to Home Screen".',
         installUnavailable: 'Installation is not available in this browser yet. Open the browser menu and choose "Install app" or "Add to Home Screen".',
         installAccepted: 'SpendWise has been installed as an app.',
+        updateAvailableTitle: 'New Update Available',
+        updateAvailableDesc: 'Refresh the app to get the latest version.',
+        refreshApp: 'Refresh',
+        updatingApp: 'Updating...',
+        checkForUpdates: 'Check for Updates',
+        checkingUpdates: 'Checking...',
+        upToDate: 'You are on the latest version.',
+        updateCheckFailed: 'Could not check for updates. Try again when online.',
     }
 };
 

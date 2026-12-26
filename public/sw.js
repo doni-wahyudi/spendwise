@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendwise-cache-v2';
+const CACHE_NAME = 'spendwise-cache-__SW_CACHE_VERSION__';
 // Dev registrations pass ?dev=1 and skip caching so Vite HMR stays untouched.
 const IS_DEV = new URL(self.location.href).searchParams.has('dev');
 const APP_SHELL = [
@@ -9,12 +9,26 @@ const APP_SHELL = [
   './icons/android-launchericon-512-512.png',
 ];
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('install', (event) => {
   const precache = IS_DEV
     ? Promise.resolve()
     : caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL));
 
-  event.waitUntil(precache.then(() => self.skipWaiting()));
+  // On first install (no active SW) or in dev, activate right away.
+  // On subsequent updates, wait so the in-app banner can prompt the user to refresh.
+  event.waitUntil(
+    precache.then(() => {
+      if (IS_DEV || !self.registration.active) {
+        return self.skipWaiting();
+      }
+    })
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -42,6 +56,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
+  if (url.pathname.endsWith('/version.json')) return;
 
   // Navigations stay network-first so new deployments are picked up immediately,
   // with the cached shell as the offline fallback.

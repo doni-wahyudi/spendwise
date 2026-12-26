@@ -25,6 +25,7 @@ import ExpensePieChart from './components/ExpensePieChart';
 import ReportsView from './components/ReportsView';
 import SyncStatusBadge from './components/SyncStatusBadge';
 import AiAssistantView from './components/AiAssistantView';
+import UpdateBanner from './components/UpdateBanner';
 import { useBudgetAlerts } from './hooks/useBudgetAlerts';
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { processRecurringTransactions } from './db/recurring';
@@ -222,6 +223,8 @@ function App() {
                     </button>
                 </div>
             </header>
+
+            <UpdateBanner />
 
             <main id="main-content" className={`app-content ${activeTab === 'ai' ? 'ai-tab-content' : ''}`} tabIndex={-1}>
                 {activeTab === 'dashboard' && (

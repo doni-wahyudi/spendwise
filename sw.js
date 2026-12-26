@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendwise-cache-2026-12-26T09-50-54-660Z';
+const CACHE_NAME = 'spendwise-cache-263e2ae';
 // Dev registrations pass ?dev=1 and skip caching so Vite HMR stays untouched.
 const IS_DEV = new URL(self.location.href).searchParams.has('dev');
 const APP_SHELL = [

@@ -32,11 +32,15 @@ const PRESET_COLORS = [
     '#f59e0b', '#10b981', '#14b8a6', '#3b82f6', '#64748b'
 ];
 
-export default function SettingsView() {
+interface SettingsViewProps {
+    initialTab?: SettingsTab;
+}
+
+export default function SettingsView({ initialTab = 'appearance' }: SettingsViewProps) {
     const { addCategory, language } = useStore();
     const { addToast } = useToast();
     const categories = useLiveQuery(() => db.categories.toArray());
-    const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
+    const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
 
     // New category form state
     const [showNewCategory, setShowNewCategory] = useState(false);
@@ -367,6 +371,7 @@ export default function SettingsView() {
                                                 await db.savingsGoals.clear();
                                                 await db.billReminders.clear();
                                                 await db.transactionTemplates.clear();
+                                                await db.chatMessages.clear();
                                                 await db.categories.clear();
                                                 await seedDatabase();
                                                 alert(language === 'id' ? 'Semua data telah dibersihkan. Kategori bawaan dipulihkan.' : 'All data has been cleared. Default categories restored.');
@@ -930,8 +935,8 @@ function AIReceiptSetting() {
             <h3><Camera size={18} aria-hidden="true" /> {t(language, 'receiptScanner')}</h3>
             <p className="settings-description">
                 {language === 'id'
-                    ? 'Ekstrak nominal, tanggal, dan catatan transaksi dari foto struk.'
-                    : 'Extract transaction amounts, dates, and notes from receipt photos.'}
+                    ? 'API key ini dipakai untuk AI Chat, Quick Recap, dan ekstrak data dari foto struk.'
+                    : 'This API key powers AI Chat, Quick Recap, and extracting data from receipt photos.'}
             </p>
             <div className="setting-row">
                 <label htmlFor="ai-provider-select">{language === 'id' ? 'Penyedia' : 'Provider'}</label>

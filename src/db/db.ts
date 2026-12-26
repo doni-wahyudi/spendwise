@@ -117,7 +117,8 @@ const db = new Dexie('SpendWiseDB') as Dexie & {
   accountTransfers: EntityTable<AccountTransfer, 'id'>,
   ledger: EntityTable<LedgerItem, 'id'>,
   settings: EntityTable<SettingItem, 'id'>,
-  syncQueue: EntityTable<SyncQueueItem, 'id'>
+  syncQueue: EntityTable<SyncQueueItem, 'id'>,
+  chatMessages: EntityTable<ChatMessage, 'id'>
 };
 
 // Schema versions
@@ -316,4 +317,58 @@ db.version(14).stores({
   syncQueue: '++id, tableName, action, entityId, createdAt'
 });
 
+// Version 15: Added AI Assistant Chat History (persists conversation, never caches AI responses)
+export interface ChatActionItem {
+  id: string;
+  kind: 'transaction' | 'transfer' | 'ledger';
+  // Transaction fields
+  type?: 'income' | 'expense';
+  amount: number;
+  categoryId?: number;
+  categoryName?: string;
+  accountId?: number;
+  accountName?: string;
+  date?: string; // YYYY-MM-DD
+  note?: string;
+  tags?: string[];
+  // Transfer fields
+  fromAccountId?: number;
+  fromAccountName?: string;
+  toAccountId?: number;
+  toAccountName?: string;
+  // Ledger fields
+  ledgerType?: 'receivable' | 'payable';
+  personName?: string;
+  dueDate?: string;
+  // Action persistence state
+  status: 'pending' | 'saved' | 'discarded';
+  savedRecordId?: number;
+}
+
+export interface ChatMessage {
+  id?: number;
+  role: 'user' | 'assistant';
+  content: string;
+  intent?: 'input' | 'recap' | 'qa' | 'error';
+  actions?: ChatActionItem[];
+  createdAt: number;
+}
+
+db.version(15).stores({
+  transactions: '++id, type, categoryId, accountId, date',
+  categories: '++id, name, type, order, isHidden',
+  recurringTransactions: '++id, type, categoryId, frequency, isActive',
+  accounts: '++id, name, type, isDefault, isFavorite, isHidden, order',
+  savingsGoals: '++id, name',
+  billReminders: '++id, name, dueDay, isActive',
+  transactionTemplates: '++id, name, usageCount',
+  tags: '++id, &name',
+  accountTransfers: '++id, fromAccountId, toAccountId, date',
+  ledger: '++id, type, personName, isPaid, dueDate, createdAt, accountId',
+  settings: '&id',
+  syncQueue: '++id, tableName, action, entityId, createdAt',
+  chatMessages: '++id, role, createdAt'
+});
+
 export { db };
+

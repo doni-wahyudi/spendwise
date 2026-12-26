@@ -24,11 +24,12 @@ import LedgerView from './components/LedgerView';
 import ExpensePieChart from './components/ExpensePieChart';
 import ReportsView from './components/ReportsView';
 import SyncStatusBadge from './components/SyncStatusBadge';
+import AiAssistantView from './components/AiAssistantView';
 import { useBudgetAlerts } from './hooks/useBudgetAlerts';
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { processRecurringTransactions } from './db/recurring';
 import { useToast } from './store/useToast';
-import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText, Download } from 'lucide-react';
+import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText, Download, Sparkles, Zap } from 'lucide-react';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { t } from './i18n/translations';
 
@@ -36,9 +37,21 @@ function App() {
     const { activeTab, setActiveTab, theme, editingTransaction, setEditingTransaction, salaryDay, setSalaryDay, language } = useStore();
     const [showTransactionModal, setShowTransactionModal] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
+    const [settingsInitialTab, setSettingsInitialTab] = useState<'appearance' | 'features' | 'data' | 'categories'>('appearance');
+    const [pendingAutoRecap, setPendingAutoRecap] = useState(false);
     const { addToast } = useToast();
     const { canInstall, promptInstall } = usePwaInstall();
     const recurringProcessed = useRef(false);
+
+    const openSettings = (tab: 'appearance' | 'features' | 'data' | 'categories' = 'appearance') => {
+        setSettingsInitialTab(tab);
+        setShowSettings(true);
+    };
+
+    const handleOpenQuickRecap = () => {
+        setPendingAutoRecap(true);
+        setActiveTab('ai');
+    };
 
     const handleInstallApp = async () => {
         const outcome = await promptInstall();
@@ -96,6 +109,8 @@ function App() {
                         } else if (showSettings) {
                             setShowSettings(false);
                         }
+                    } else if (activeTab === 'ai') {
+                        setActiveTab('dashboard');
                     } else if (canGoBack) {
                         window.history.back();
                     } else {
@@ -126,7 +141,7 @@ function App() {
         return () => {
             backButtonListener?.remove();
         };
-    }, [showSettings, showTransactionModal, editingTransaction, setEditingTransaction]);
+    }, [showSettings, showTransactionModal, editingTransaction, setEditingTransaction, activeTab, setActiveTab]);
 
     // Show modal when editing a transaction
     useEffect(() => {
@@ -147,6 +162,7 @@ function App() {
     const navItems = [
         { id: 'dashboard' as const, label: t(language, 'dashboard'), icon: PieChart },
         { id: 'accounts' as const, label: t(language, 'accounts'), icon: CreditCard },
+        { id: 'ai' as const, label: 'AI', icon: Sparkles },
         { id: 'records' as const, label: t(language, 'records'), icon: Calendar },
         { id: 'reports' as const, label: t(language, 'reports'), icon: FileText },
         { id: 'ledger' as const, label: t(language, 'ledger'), icon: BookOpen },
@@ -194,11 +210,11 @@ function App() {
                             <Download size={20} aria-hidden="true" />
                         </button>
                     )}
-                    <SyncStatusBadge onOpenSettings={() => setShowSettings(true)} />
+                    <SyncStatusBadge onOpenSettings={() => openSettings('data')} />
                     <button
                         type="button"
                         className="header-settings-btn"
-                        onClick={() => setShowSettings(true)}
+                        onClick={() => openSettings('appearance')}
                         title={t(language, 'settings')}
                         aria-label={t(language, 'settings')}
                     >
@@ -207,7 +223,7 @@ function App() {
                 </div>
             </header>
 
-            <main id="main-content" className="app-content" tabIndex={-1}>
+            <main id="main-content" className={`app-content ${activeTab === 'ai' ? 'ai-tab-content' : ''}`} tabIndex={-1}>
                 {activeTab === 'dashboard' && (
                     <div className="dashboard-view">
                         <div className="screen-header">
@@ -219,6 +235,41 @@ function App() {
                         </div>
 
                         <SummaryCards />
+
+                        {/* AI Quick Recap & Input Banner */}
+                        <div className="ai-quick-recap-banner">
+                            <div className="ai-banner-info">
+                                <div className="ai-banner-icon" aria-hidden="true">
+                                    <Sparkles size={18} />
+                                </div>
+                                <div>
+                                    <div className="ai-banner-title">AI Quick Recap &amp; Input</div>
+                                    <div className="ai-banner-subtitle">
+                                        {language === 'id'
+                                            ? 'Catat transaksi lewat chat atau ringkas keuangan secara live'
+                                            : 'Log entries by chat or get a live financial summary'}
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="ai-banner-actions">
+                                <button
+                                    type="button"
+                                    className="ai-banner-btn primary"
+                                    onClick={handleOpenQuickRecap}
+                                >
+                                    <Zap size={14} aria-hidden="true" />
+                                    <span>Recap</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="ai-banner-btn secondary"
+                                    onClick={() => setActiveTab('ai')}
+                                >
+                                    Chat
+                                </button>
+                            </div>
+                        </div>
+
                         <SpendingInsights />
 
                         <div className="dashboard-analytics-grid">
@@ -271,6 +322,14 @@ function App() {
                     <AccountsView />
                 )}
 
+                {activeTab === 'ai' && (
+                    <AiAssistantView
+                        onOpenAiSettings={() => openSettings('features')}
+                        autoTriggerRecap={pendingAutoRecap}
+                        onAutoRecapHandled={() => setPendingAutoRecap(false)}
+                    />
+                )}
+
                 {activeTab === 'records' && (
                     <RecordsView />
                 )}
@@ -284,16 +343,18 @@ function App() {
                 )}
             </main>
 
-            <button
-                type="button"
-                className="fab"
-                onClick={() => setShowTransactionModal(true)}
-                title={t(language, 'addTransaction')}
-                aria-label={t(language, 'addTransaction')}
-            >
-                <Plus size={22} aria-hidden="true" />
-                <span className="fab-label">{t(language, 'addTransaction')}</span>
-            </button>
+            {activeTab !== 'ai' && (
+                <button
+                    type="button"
+                    className="fab"
+                    onClick={() => setShowTransactionModal(true)}
+                    title={t(language, 'addTransaction')}
+                    aria-label={t(language, 'addTransaction')}
+                >
+                    <Plus size={22} aria-hidden="true" />
+                    <span className="fab-label">{t(language, 'addTransaction')}</span>
+                </button>
+            )}
 
             {showTransactionModal && (
                 <div className="modal-overlay" onClick={handleCloseModal}>
@@ -344,7 +405,7 @@ function App() {
                                 <X size={20} aria-hidden="true" />
                             </button>
                         </div>
-                        <SettingsView />
+                        <SettingsView initialTab={settingsInitialTab} />
                     </div>
                 </div>
             )}

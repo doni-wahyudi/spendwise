@@ -5,7 +5,6 @@ import './index.css'
 import './styles/unified.css'
 import { seedDatabase } from './db/seed'
 import { seedAccounts } from './db/seedAccounts'
-import { processRecurringTransactions } from './db/recurring'
 import { AuthProvider } from './store/AuthContext'
 import { attachServiceWorkerRegistration } from './hooks/useAppUpdate'
 import './db/sync'
@@ -13,13 +12,6 @@ import './db/sync'
 // Initialize DB seeding
 seedDatabase();
 seedAccounts();
-
-// Process any due recurring transactions
-processRecurringTransactions().then(count => {
-    if (count > 0) {
-        console.log(`Generated ${count} recurring transaction(s)`);
-    }
-});
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

@@ -24,45 +24,55 @@ export function getNextOccurrence(lastDate: string, frequency: RecurringTransact
     return formatLocalDate(date);
 }
 
-// Check and generate due recurring transactions
-export async function processRecurringTransactions(): Promise<number> {
-    const today = formatLocalDate(new Date());
-    const activeRecurring = await db.recurringTransactions.filter(r => Boolean(r.isActive)).toArray();
+let activeRecurringRun: Promise<number> | null = null;
 
-    let generatedCount = 0;
+// Check and generate due recurring transactions (idempotent under concurrent calls)
+export function processRecurringTransactions(): Promise<number> {
+    if (activeRecurringRun) return activeRecurringRun;
 
-    for (const recurring of activeRecurring) {
-        // Determine the next occurrence date
-        let nextDate = recurring.lastGenerated
-            ? getNextOccurrence(recurring.lastGenerated, recurring.frequency)
-            : recurring.startDate;
+    activeRecurringRun = (async () => {
+        const today = formatLocalDate(new Date());
+        const activeRecurring = await db.recurringTransactions.filter(r => Boolean(r.isActive)).toArray();
 
-        // Generate all due transactions up to today
-        while (nextDate <= today) {
-            // Create the transaction
-            await db.transactions.add({
-                type: recurring.type,
-                amount: recurring.amount,
-                categoryId: recurring.categoryId,
-                accountId: recurring.accountId,
-                date: nextDate,
-                note: recurring.note ? `[Auto] ${recurring.note}` : '[Auto] Recurring',
-                createdAt: Date.now()
-            });
+        let generatedCount = 0;
 
-            // Update lastGenerated
-            await db.recurringTransactions.update(recurring.id, {
-                lastGenerated: nextDate
-            });
+        for (const recurring of activeRecurring) {
+            // Determine the next occurrence date
+            let nextDate = recurring.lastGenerated
+                ? getNextOccurrence(recurring.lastGenerated, recurring.frequency)
+                : recurring.startDate;
 
-            generatedCount++;
+            // Generate all due transactions up to today
+            while (nextDate <= today) {
+                // Create the transaction
+                await db.transactions.add({
+                    type: recurring.type,
+                    amount: recurring.amount,
+                    categoryId: recurring.categoryId,
+                    accountId: recurring.accountId,
+                    date: nextDate,
+                    note: recurring.note ? `[Auto] ${recurring.note}` : '[Auto] Recurring',
+                    createdAt: Date.now()
+                });
 
-            // Calculate next occurrence
-            nextDate = getNextOccurrence(nextDate, recurring.frequency);
+                // Update lastGenerated
+                await db.recurringTransactions.update(recurring.id, {
+                    lastGenerated: nextDate
+                });
+
+                generatedCount++;
+
+                // Calculate next occurrence
+                nextDate = getNextOccurrence(nextDate, recurring.frequency);
+            }
         }
-    }
 
-    return generatedCount;
+        return generatedCount;
+    })().finally(() => {
+        activeRecurringRun = null;
+    });
+
+    return activeRecurringRun;
 }
 
 // Get next occurrence preview for a recurring transaction

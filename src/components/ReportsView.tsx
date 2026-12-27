@@ -28,11 +28,13 @@ import {
     BarChart3,
     ListOrdered,
     Tag,
-    ListFilter
+    ListFilter,
+    ImageDown
 } from 'lucide-react';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import { getChartTheme } from '../utils/chartTheme';
+import { exportReportSummaryPng } from '../utils/reportImageExport';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -514,6 +516,35 @@ export default function ReportsView() {
         });
     };
 
+    const handleExportPng = () => {
+        exportReportSummaryPng(
+            {
+                title: t(language, 'financialReport'),
+                periodLabel,
+                totalIncome: metrics.totalIncome,
+                totalExpense: metrics.totalExpense,
+                netBalance: metrics.netBalance,
+                savingsRate: metrics.savingsRate,
+                dailyAverage: metrics.dailyAverage,
+                peakDay: metrics.peakDay,
+                peakAmount: metrics.peakAmount,
+                topCategories: categoryBreakdownData.map(c => ({
+                    name: c.name,
+                    color: c.color,
+                    amount: c.totalAmount,
+                    percentage: c.percentage,
+                })),
+                theme,
+                language,
+            },
+            `SpendWise_Summary_${startDate}_${endDate}.png`
+        );
+        addToast(
+            language === 'id' ? 'Ringkasan PNG berhasil diunduh!' : 'Summary PNG downloaded!',
+            'success'
+        );
+    };
+
     const handlePrint = () => {
         window.print();
     };
@@ -547,6 +578,15 @@ export default function ReportsView() {
                     <button type="button" onClick={handleCopySummary} className="report-action-btn" title={t(language, 'copySummary')}>
                         <Copy size={16} aria-hidden="true" />
                         <span className="btn-label">{t(language, 'copySummary')}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleExportPng}
+                        className="report-action-btn print-only-hide"
+                        title={language === 'id' ? 'Unduh Ringkasan Gambar (PNG)' : 'Download Summary Image (PNG)'}
+                    >
+                        <ImageDown size={16} aria-hidden="true" />
+                        <span className="btn-label">PNG</span>
                     </button>
                     <button type="button" onClick={handleExportCSV} className="report-action-btn" title={t(language, 'exportReport')}>
                         <Download size={16} aria-hidden="true" />

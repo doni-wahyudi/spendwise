@@ -10,7 +10,13 @@ import {
 import { useStore } from '../store/useStore';
 import { useToast } from '../store/useToast';
 import { formatCurrency, formatNumber, parseFormattedNumber } from '../utils/currency';
-import { getLocalTodayISO, getQuickRecapPrompt, sendAiChatMessage } from '../utils/aiAssistant';
+import {
+    createReceiptDraftAction,
+    getLocalTodayISO,
+    getQuickRecapPrompt,
+    sendAiChatMessage,
+} from '../utils/aiAssistant';
+import { scanReceipt } from '../utils/receiptScanner';
 import { haptic } from '../utils/haptic';
 import {
     Sparkles,
@@ -27,6 +33,9 @@ import {
     CheckCheck,
     KeyRound,
     Zap,
+    Camera,
+    ImagePlus,
+    Undo2,
 } from 'lucide-react';
 
 interface AiAssistantViewProps {
@@ -127,6 +136,7 @@ interface DraftActionCardProps {
     language: 'id' | 'en';
     onSave: (updatedAction: ChatActionItem) => Promise<void>;
     onDiscard: () => Promise<void>;
+    onUndo: () => Promise<void>;
     onUpdateDraft: (updatedAction: ChatActionItem) => Promise<void>;
 }
 
@@ -137,6 +147,7 @@ function DraftActionCard({
     language,
     onSave,
     onDiscard,
+    onUndo,
     onUpdateDraft,
 }: DraftActionCardProps) {
     const [isEditing, setIsEditing] = useState(false);
@@ -507,6 +518,20 @@ function DraftActionCard({
                     </button>
                 </div>
             )}
+
+            {action.status === 'saved' && action.savedRecordId !== undefined && (
+                <div className="chat-draft-actions">
+                    <button
+                        type="button"
+                        className="chat-draft-btn undo"
+                        onClick={() => void onUndo()}
+                        title={language === 'id' ? 'Batalkan & hapus dari catatan' : 'Undo & remove record'}
+                    >
+                        <Undo2 size={13} />
+                        {language === 'id' ? 'Batalkan (Undo)' : 'Undo'}
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
@@ -736,7 +761,7 @@ export default function AiAssistantView({
             }
         }
 
-        await addTransaction({
+        const txId = await addTransaction({
             type: txType,
             amount: action.amount,
             categoryId: catId,
@@ -745,7 +770,7 @@ export default function AiAssistantView({
             note: action.note,
             tags: action.tags,
         });
-        return undefined;
+        return txId;
     };
 
     const updateMessageAction = async (
@@ -818,8 +843,117 @@ export default function AiAssistantView({
         haptic.tap();
     };
 
+    const handleUndoAction = async (messageId: number, action: ChatActionItem) => {
+        if (action.savedRecordId === undefined) return;
+        try {
+            if (action.kind === 'transfer') {
+                await db.accountTransfers.delete(action.savedRecordId);
+            } else if (action.kind === 'ledger') {
+                await db.ledger.delete(action.savedRecordId);
+            } else {
+                await db.transactions.delete(action.savedRecordId);
+            }
+
+            await updateMessageAction(messageId, action.id, a => ({
+                ...a,
+                status: 'pending',
+                savedRecordId: undefined,
+            }));
+
+            haptic.tap();
+            addToast(
+                isId ? 'Entri dibatalkan dan dihapus dari catatan' : 'Entry undone and removed',
+                'info'
+            );
+        } catch (err) {
+            console.error('Undo error:', err);
+            addToast(isId ? 'Gagal membatalkan entri' : 'Failed to undo entry', 'error');
+        }
+    };
+
     const handleUpdateDraft = async (messageId: number, updated: ChatActionItem) => {
         await updateMessageAction(messageId, updated.id, () => updated);
+    };
+
+    const cameraInputRef = useRef<HTMLInputElement>(null);
+    const galleryInputRef = useRef<HTMLInputElement>(null);
+
+    const handleReceiptUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file || isSending) return;
+
+        if (!hasApiKey) {
+            addToast(
+                isId
+                    ? 'Masukkan API Key AI terlebih dahulu di Pengaturan'
+                    : 'Please configure your AI API key in Settings first',
+                'error'
+            );
+            onOpenAiSettings();
+            return;
+        }
+
+        haptic.tap();
+        setIsSending(true);
+
+        await db.chatMessages.add({
+            role: 'user',
+            content: isId ? `📷 Scan struk: ${file.name}` : `📷 Scanned receipt: ${file.name}`,
+            intent: 'input',
+            createdAt: Date.now(),
+        });
+
+        try {
+            const receiptData = await scanReceipt(
+                file,
+                aiProvider,
+                aiApiKey,
+                aiModel,
+                openaiBaseUrl
+            );
+            const liveCategories = await db.categories.toArray();
+            const liveAccounts = await db.accounts.toArray();
+            const draft = createReceiptDraftAction(receiptData, liveCategories, liveAccounts);
+
+            if (draft) {
+                const merchantText = receiptData.merchant ? ` (**${receiptData.merchant}**)` : '';
+                await db.chatMessages.add({
+                    role: 'assistant',
+                    content: isId
+                        ? `Struk berhasil dipindai${merchantText}. Periksa detailnya lalu klik **Simpan**:`
+                        : `Receipt scanned${merchantText}. Review the details and tap **Save**:`,
+                    intent: 'input',
+                    actions: [draft],
+                    createdAt: Date.now(),
+                });
+                haptic.success();
+            } else {
+                const details = [receiptData.merchant, receiptData.items].filter(Boolean).join(' — ');
+                await db.chatMessages.add({
+                    role: 'assistant',
+                    content: isId
+                        ? `Struk terbaca${details ? ` (${details})` : ''}, tetapi nominal total tidak jelas. Ketik nominalnya di chat agar saya buatkan draf transaksinya.`
+                        : `Receipt read${details ? ` (${details})` : ''}, but the total amount was unclear. Type the amount in chat and I will prepare the draft entry.`,
+                    intent: 'qa',
+                    createdAt: Date.now(),
+                });
+            }
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to scan receipt';
+            await db.chatMessages.add({
+                role: 'assistant',
+                content: isId
+                    ? `Maaf, gagal memindai struk: ${message}`
+                    : `Sorry, could not scan receipt: ${message}`,
+                intent: 'error',
+                createdAt: Date.now(),
+            });
+            addToast(message, 'error');
+            haptic.error();
+        } finally {
+            setIsSending(false);
+        }
     };
 
     const prefillComposer = (text: string) => {
@@ -1094,6 +1228,9 @@ export default function AiAssistantView({
                                                             onDiscard={() =>
                                                                 handleDiscardAction(msg.id!, action.id)
                                                             }
+                                                            onUndo={() =>
+                                                                handleUndoAction(msg.id!, action)
+                                                            }
                                                             onUpdateDraft={updated =>
                                                                 handleUpdateDraft(msg.id!, updated)
                                                             }
@@ -1162,6 +1299,43 @@ export default function AiAssistantView({
             {/* Composer */}
             <form className="ai-composer" onSubmit={handleFormSubmit}>
                 <div className="ai-composer-box">
+                    <div className="ai-composer-media">
+                        <button
+                            type="button"
+                            className="ai-media-btn"
+                            onClick={() => cameraInputRef.current?.click()}
+                            disabled={isSending}
+                            title={isId ? 'Foto struk dengan kamera' : 'Capture receipt photo'}
+                            aria-label={isId ? 'Foto struk dengan kamera' : 'Capture receipt photo'}
+                        >
+                            <Camera size={17} aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            className="ai-media-btn"
+                            onClick={() => galleryInputRef.current?.click()}
+                            disabled={isSending}
+                            title={isId ? 'Unggah foto struk' : 'Upload receipt image'}
+                            aria-label={isId ? 'Unggah foto struk' : 'Upload receipt image'}
+                        >
+                            <ImagePlus size={17} aria-hidden="true" />
+                        </button>
+                        <input
+                            ref={cameraInputRef}
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={handleReceiptUpload}
+                            style={{ display: 'none' }}
+                        />
+                        <input
+                            ref={galleryInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleReceiptUpload}
+                            style={{ display: 'none' }}
+                        />
+                    </div>
                     <textarea
                         ref={textareaRef}
                         rows={1}
@@ -1170,8 +1344,8 @@ export default function AiAssistantView({
                         onKeyDown={handleKeyDown}
                         placeholder={
                             isId
-                                ? 'Catat cepat (cth: Kopi 25rb cash) atau tanya keuangan...'
-                                : 'Quick input (e.g. Coffee 25k cash) or ask finances...'
+                                ? 'Catat cepat (cth: Kopi 25rb cash) atau kirim foto struk...'
+                                : 'Quick input (e.g. Coffee 25k cash) or scan a receipt...'
                         }
                         disabled={isSending}
                     />

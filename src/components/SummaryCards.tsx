@@ -3,12 +3,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { TrendingUp, TrendingDown, Wallet } from 'lucide-react';
 import { formatCurrency } from '../utils/currency';
+import { maskAmount } from '../utils/privacy';
 import { useStore } from '../store/useStore';
 import { t } from '../i18n/translations';
 
 export default function SummaryCards() {
     const transactions = useLiveQuery(() => db.transactions.toArray());
-    const { dateRange, dateFilterType, language } = useStore();
+    const { dateRange, dateFilterType, language, hideBalances } = useStore();
     const locale = language === 'id' ? 'id-ID' : 'en-US';
 
     const summary = useMemo(() => {
@@ -71,7 +72,7 @@ export default function SummaryCards() {
                     </div>
                     <div className="card-content">
                         <span className="card-label">{t(language, 'income')}</span>
-                        <span className="card-value">{formatCurrency(summary.income)}</span>
+                        <span className="card-value">{maskAmount(formatCurrency(summary.income), hideBalances)}</span>
                     </div>
                 </div>
 
@@ -81,7 +82,7 @@ export default function SummaryCards() {
                     </div>
                     <div className="card-content">
                         <span className="card-label">{t(language, 'expense')}</span>
-                        <span className="card-value">{formatCurrency(summary.expense)}</span>
+                        <span className="card-value">{maskAmount(formatCurrency(summary.expense), hideBalances)}</span>
                     </div>
                 </div>
 
@@ -91,7 +92,7 @@ export default function SummaryCards() {
                     </div>
                     <div className="card-content">
                         <span className="card-label">{t(language, 'balance')}</span>
-                        <span className="card-value">{formatCurrency(summary.balance)}</span>
+                        <span className="card-value">{maskAmount(formatCurrency(summary.balance), hideBalances)}</span>
                     </div>
                 </div>
             </div>

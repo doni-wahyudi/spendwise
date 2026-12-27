@@ -2,9 +2,10 @@ import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { useStore } from '../store/useStore';
+import { useToast } from '../store/useToast';
 import { formatCurrency } from '../utils/currency';
 import { formatLocalDate } from '../utils/dateUtils';
-import { Pencil, Copy, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pencil, Copy, ChevronLeft, ChevronRight, CheckSquare, Square, Trash2, Tag, FolderEdit, X } from 'lucide-react';
 import SearchFilter from './SearchFilter';
 import { t } from '../i18n/translations';
 
@@ -12,9 +13,18 @@ type Period = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export default function RecordsView() {
     const { deleteTransaction, setEditingTransaction, addTransaction, searchFilter, clearSearchFilter, language } = useStore();
-    const locale = language === 'id' ? 'id-ID' : 'en-US';
+    const { addToast } = useToast();
+    const isId = language === 'id';
+    const locale = isId ? 'id-ID' : 'en-US';
     const [period, setPeriod] = useState<Period>('daily');
     const [currentDate, setCurrentDate] = useState(new Date());
+
+    // Bulk action state
+    const [selectMode, setSelectMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+    const [bulkAction, setBulkAction] = useState<'none' | 'category' | 'tag'>('none');
+    const [bulkCategoryId, setBulkCategoryId] = useState('');
+    const [bulkTagInput, setBulkTagInput] = useState('');
 
     const transactions = useLiveQuery(() => db.transactions.orderBy('date').reverse().toArray());
     const categories = useLiveQuery(() => db.categories.toArray());
@@ -32,13 +42,14 @@ export default function RecordsView() {
                 end = new Date(d.getFullYear(), d.getMonth(), d.getDate());
                 lbl = d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
                 break;
-            case 'weekly':
+            case 'weekly': {
                 const dayOfWeek = d.getDay();
                 const diff = d.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
                 start = new Date(d.getFullYear(), d.getMonth(), diff);
                 end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
                 lbl = `${start.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} - ${end.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`;
                 break;
+            }
             case 'monthly':
                 start = new Date(d.getFullYear(), d.getMonth(), 1);
                 end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
@@ -56,7 +67,7 @@ export default function RecordsView() {
             endDate: formatLocalDate(end),
             label: lbl
         };
-    }, [currentDate, period]);
+    }, [currentDate, period, locale]);
 
     // Filter transactions by period AND search filter
     const filteredTransactions = useMemo(() => {
@@ -235,7 +246,161 @@ export default function RecordsView() {
             </div>
 
             <div className="records-list">
-                <h3>{t(language, 'transactions')} ({filteredTransactions.length})</h3>
+                <div className="records-list-header">
+                    <h3>{t(language, 'transactions')} ({filteredTransactions.length})</h3>
+                    {filteredTransactions.length > 0 && (
+                        <button
+                            type="button"
+                            className={`bulk-mode-toggle ${selectMode ? 'active' : ''}`}
+                            onClick={() => {
+                                setSelectMode(prev => !prev);
+                                setSelectedIds(new Set());
+                                setBulkAction('none');
+                            }}
+                        >
+                            {selectMode ? <X size={14} aria-hidden="true" /> : <CheckSquare size={14} aria-hidden="true" />}
+                            <span>{selectMode ? (isId ? 'Selesai' : 'Done') : (isId ? 'Pilih' : 'Select')}</span>
+                        </button>
+                    )}
+                </div>
+
+                {selectMode && filteredTransactions.length > 0 && (
+                    <div className="bulk-toolbar">
+                        <div className="bulk-toolbar-top">
+                            <button
+                                type="button"
+                                className="bulk-select-all-btn"
+                                onClick={() => {
+                                    if (selectedIds.size === filteredTransactions.length) {
+                                        setSelectedIds(new Set());
+                                    } else {
+                                        setSelectedIds(new Set(filteredTransactions.map(tx => tx.id)));
+                                    }
+                                }}
+                            >
+                                {selectedIds.size === filteredTransactions.length
+                                    ? (isId ? 'Batal Pilih Semua' : 'Deselect All')
+                                    : (isId ? `Pilih Semua (${filteredTransactions.length})` : `Select All (${filteredTransactions.length})`)}
+                            </button>
+                            <span className="bulk-selected-count">
+                                {selectedIds.size} {isId ? 'dipilih' : 'selected'}
+                            </span>
+                        </div>
+
+                        {selectedIds.size > 0 && (
+                            <div className="bulk-toolbar-actions">
+                                <button
+                                    type="button"
+                                    className={`bulk-act-btn ${bulkAction === 'category' ? 'active' : ''}`}
+                                    onClick={() => setBulkAction(prev => prev === 'category' ? 'none' : 'category')}
+                                >
+                                    <FolderEdit size={14} aria-hidden="true" />
+                                    <span>{isId ? 'Kategori' : 'Category'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`bulk-act-btn ${bulkAction === 'tag' ? 'active' : ''}`}
+                                    onClick={() => setBulkAction(prev => prev === 'tag' ? 'none' : 'tag')}
+                                >
+                                    <Tag size={14} aria-hidden="true" />
+                                    <span>{isId ? '+ Tag' : '+ Tag'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bulk-act-btn danger"
+                                    onClick={async () => {
+                                        const count = selectedIds.size;
+                                        if (!confirm(isId ? `Hapus ${count} transaksi terpilih?` : `Delete ${count} selected transactions?`)) {
+                                            return;
+                                        }
+                                        for (const id of selectedIds) {
+                                            await deleteTransaction(id);
+                                        }
+                                        setSelectedIds(new Set());
+                                        setSelectMode(false);
+                                        addToast(isId ? `${count} transaksi dihapus` : `Deleted ${count} transactions`, 'info');
+                                    }}
+                                >
+                                    <Trash2 size={14} aria-hidden="true" />
+                                    <span>{isId ? 'Hapus' : 'Delete'}</span>
+                                </button>
+                            </div>
+                        )}
+
+                        {selectedIds.size > 0 && bulkAction === 'category' && (
+                            <div className="bulk-inline-input">
+                                <select
+                                    value={bulkCategoryId}
+                                    onChange={e => setBulkCategoryId(e.target.value)}
+                                >
+                                    <option value="">{isId ? 'Pilih kategori baru...' : 'Choose new category...'}</option>
+                                    {categories.map(c => (
+                                        <option key={c.id} value={c.id}>{c.name} ({c.type})</option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    className="bulk-apply-btn"
+                                    disabled={!bulkCategoryId}
+                                    onClick={async () => {
+                                        const targetCatId = parseInt(bulkCategoryId, 10);
+                                        if (!targetCatId) return;
+                                        const count = selectedIds.size;
+                                        for (const id of selectedIds) {
+                                            await db.transactions.update(id, { categoryId: targetCatId });
+                                        }
+                                        setBulkAction('none');
+                                        setBulkCategoryId('');
+                                        setSelectedIds(new Set());
+                                        setSelectMode(false);
+                                        addToast(isId ? `Kategori diperbarui untuk ${count} transaksi` : `Updated category for ${count} transactions`, 'success');
+                                    }}
+                                >
+                                    {isId ? 'Terapkan' : 'Apply'}
+                                </button>
+                            </div>
+                        )}
+
+                        {selectedIds.size > 0 && bulkAction === 'tag' && (
+                            <div className="bulk-inline-input">
+                                <input
+                                    type="text"
+                                    placeholder={isId ? 'Nama tag (tanpa #)...' : 'Tag name (without #)...'}
+                                    value={bulkTagInput}
+                                    onChange={e => setBulkTagInput(e.target.value)}
+                                />
+                                <button
+                                    type="button"
+                                    className="bulk-apply-btn"
+                                    disabled={!bulkTagInput.trim()}
+                                    onClick={async () => {
+                                        const cleanTag = bulkTagInput.trim().replace(/^#/, '');
+                                        if (!cleanTag) return;
+                                        const existingTag = await db.tags.where('name').equals(cleanTag).first();
+                                        if (!existingTag) {
+                                            await db.tags.add({ name: cleanTag, createdAt: Date.now() }).catch(() => undefined);
+                                        }
+                                        const count = selectedIds.size;
+                                        for (const id of selectedIds) {
+                                            const tx = await db.transactions.get(id);
+                                            if (!tx) continue;
+                                            const nextTags = Array.from(new Set([...(tx.tags || []), cleanTag]));
+                                            await db.transactions.update(id, { tags: nextTags });
+                                        }
+                                        setBulkAction('none');
+                                        setBulkTagInput('');
+                                        setSelectedIds(new Set());
+                                        setSelectMode(false);
+                                        addToast(isId ? `Tag #${cleanTag} ditambahkan ke ${count} transaksi` : `Added #${cleanTag} to ${count} transactions`, 'success');
+                                    }}
+                                >
+                                    {isId ? 'Terapkan' : 'Apply'}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 <SearchFilter />
                 {filteredTransactions.length === 0 ? (
                     <div className="empty-state">
@@ -255,9 +420,26 @@ export default function RecordsView() {
                         <ul>
                             {filteredTransactions.map(tx => {
                                 const cat = getCategory(tx.categoryId);
+                                const isSelected = selectedIds.has(tx.id);
                                 return (
-                                    <li key={tx.id} className="record-item">
+                                    <li
+                                        key={tx.id}
+                                        className={`record-item ${selectMode && isSelected ? 'bulk-selected' : ''}`}
+                                        onClick={selectMode ? () => {
+                                            setSelectedIds(prev => {
+                                                const next = new Set(prev);
+                                                if (next.has(tx.id)) next.delete(tx.id);
+                                                else next.add(tx.id);
+                                                return next;
+                                            });
+                                        } : undefined}
+                                    >
                                         <div className="record-main">
+                                            {selectMode && (
+                                                <span className="bulk-checkbox" aria-hidden="true">
+                                                    {isSelected ? <CheckSquare size={18} /> : <Square size={18} />}
+                                                </span>
+                                            )}
                                             <span
                                                 className="cat-dot"
                                                 style={{ backgroundColor: cat?.color || '#2563EB' }}
@@ -278,33 +460,35 @@ export default function RecordsView() {
                                                 {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
                                             </span>
                                         </div>
-                                        <div className="record-actions">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDuplicate(tx)}
-                                                title={t(language, 'duplicate')}
-                                                aria-label={t(language, 'duplicate')}
-                                            >
-                                                <Copy size={14} aria-hidden="true" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleEdit(tx)}
-                                                title={t(language, 'edit')}
-                                                aria-label={t(language, 'edit')}
-                                            >
-                                                <Pencil size={14} aria-hidden="true" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDelete(tx.id)}
-                                                className="delete-btn"
-                                                title={t(language, 'delete')}
-                                                aria-label={t(language, 'delete')}
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
+                                        {!selectMode && (
+                                            <div className="record-actions">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDuplicate(tx)}
+                                                    title={t(language, 'duplicate')}
+                                                    aria-label={t(language, 'duplicate')}
+                                                >
+                                                    <Copy size={14} aria-hidden="true" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleEdit(tx)}
+                                                    title={t(language, 'edit')}
+                                                    aria-label={t(language, 'edit')}
+                                                >
+                                                    <Pencil size={14} aria-hidden="true" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(tx.id)}
+                                                    className="delete-btn"
+                                                    title={t(language, 'delete')}
+                                                    aria-label={t(language, 'delete')}
+                                                >
+                                                    ×
+                                                </button>
+                                            </div>
+                                        )}
                                     </li>
                                 );
                             })}

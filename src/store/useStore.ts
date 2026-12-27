@@ -62,8 +62,14 @@ interface AppState {
     setOpenaiBaseUrl: (url: string) => void;
     setCachedModels: (provider: 'openai' | 'gemini', models: { id: string; name: string }[]) => void;
 
+    // Privacy controls
+    hideBalances: boolean;
+    toggleHideBalances: () => void;
+    pinHash: string | null;
+    setPinHash: (hash: string | null) => void;
+
     // Actions
-    addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>;
+    addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => Promise<number>;
     updateTransaction: (id: number, updates: Partial<Omit<Transaction, 'id' | 'createdAt'>>) => Promise<void>;
     deleteTransaction: (id: number) => Promise<void>;
     addCategory: (cat: Omit<Category, 'id'>) => Promise<void>;
@@ -148,11 +154,18 @@ export const useStore = create<AppState>()(
                 cachedModels: { ...state.cachedModels, [provider]: models }
             })),
 
+            // Privacy controls
+            hideBalances: false,
+            toggleHideBalances: () => set((state) => ({ hideBalances: !state.hideBalances })),
+            pinHash: null,
+            setPinHash: (pinHash) => set({ pinHash }),
+
             addTransaction: async (tx) => {
-                await db.transactions.add({
+                const id = await db.transactions.add({
                     ...tx,
                     createdAt: Date.now(),
                 });
+                return Number(id);
             },
 
             updateTransaction: async (id, updates) => {
@@ -180,7 +193,9 @@ export const useStore = create<AppState>()(
                 aiApiKey: state.aiApiKey,
                 aiModel: state.aiModel,
                 openaiBaseUrl: state.openaiBaseUrl,
-                cachedModels: state.cachedModels
+                cachedModels: state.cachedModels,
+                hideBalances: state.hideBalances,
+                pinHash: state.pinHash,
             }),
         }
     )

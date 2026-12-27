@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type BillReminder } from '../db/db';
+import { useStore } from '../store/useStore';
 import { useToast } from '../store/useToast';
 import { formatCurrency, formatNumber, parseFormattedNumber } from '../utils/currency';
-import { Bell, Plus, Trash2, AlertTriangle, CheckCircle, Pencil, Check, Circle } from 'lucide-react';
+import { formatLocalDate } from '../utils/dateUtils';
+import { Bell, Plus, Trash2, AlertTriangle, CheckCircle, Pencil, Check, Circle, Banknote } from 'lucide-react';
 
 export default function BillReminders() {
+    const { addTransaction, language } = useStore();
     const { addToast } = useToast();
     const bills = useLiveQuery(() => db.billReminders.toArray());
     const categories = useLiveQuery(() => db.categories.toArray());
+    const accounts = useLiveQuery(() => db.accounts.toArray());
 
     const [showForm, setShowForm] = useState(false);
     const [editingBill, setEditingBill] = useState<BillReminder | null>(null);
@@ -18,7 +22,9 @@ export default function BillReminders() {
     const [categoryId, setCategoryId] = useState('');
     const [isActive, setIsActive] = useState(true);
 
-    const today = new Date().getDate();
+    const now = new Date();
+    const today = now.getDate();
+    const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     const resetForm = () => {
         setName('');
@@ -73,12 +79,49 @@ export default function BillReminders() {
         await db.billReminders.update(bill.id, { isActive: !bill.isActive });
     };
 
-    const getDueStatus = (dueDay: number) => {
-        const diff = dueDay - today;
+    const handlePayBill = async (bill: BillReminder) => {
+        const cat =
+            categories?.find(c => c.id === bill.categoryId) ||
+            categories?.find(c => c.type === 'expense' || c.type === 'both');
+        if (!cat) {
+            addToast(language === 'id' ? 'Kategori pengeluaran tidak ditemukan' : 'No expense category found', 'error');
+            return;
+        }
+        const defaultAcc = accounts?.find(a => a.isDefault) || accounts?.[0];
+        await addTransaction({
+            type: 'expense',
+            amount: bill.amount,
+            categoryId: cat.id,
+            accountId: defaultAcc?.id,
+            date: formatLocalDate(new Date()),
+            note: language === 'id' ? `Tagihan: ${bill.name}` : `Bill: ${bill.name}`,
+            tags: ['bill'],
+        });
+        await db.billReminders.update(bill.id, {
+            lastPaidMonth: currentYM,
+            lastNotified: formatLocalDate(new Date()),
+        });
+        addToast(
+            language === 'id'
+                ? `Tagihan "${bill.name}" dicatat!`
+                : `Bill "${bill.name}" paid & logged!`,
+            'success'
+        );
+    };
+
+    const getDueStatus = (bill: BillReminder) => {
+        if (bill.lastPaidMonth === currentYM) {
+            return {
+                status: 'paid',
+                label: language === 'id' ? 'Lunas bulan ini' : 'Paid this month',
+                color: '#10b981',
+            };
+        }
+        const diff = bill.dueDay - today;
         if (diff < 0) return { status: 'overdue', label: 'Overdue', color: '#ef4444' };
         if (diff === 0) return { status: 'today', label: 'Due Today', color: '#f59e0b' };
         if (diff <= 3) return { status: 'soon', label: `Due in ${diff} days`, color: '#f59e0b' };
-        return { status: 'ok', label: `Due on ${dueDay}`, color: '#10b981' };
+        return { status: 'ok', label: `Due on ${bill.dueDay}`, color: '#10b981' };
     };
 
     const getCategoryName = (id?: number) => {
@@ -92,8 +135,8 @@ export default function BillReminders() {
 
     // Sort: overdue first, then by due day
     const sortedBills = [...bills].sort((a, b) => {
-        const aStatus = getDueStatus(a.dueDay);
-        const bStatus = getDueStatus(b.dueDay);
+        const aStatus = getDueStatus(a);
+        const bStatus = getDueStatus(b);
         if (aStatus.status === 'overdue' && bStatus.status !== 'overdue') return -1;
         if (bStatus.status === 'overdue' && aStatus.status !== 'overdue') return 1;
         return a.dueDay - b.dueDay;
@@ -164,8 +207,9 @@ export default function BillReminders() {
             ) : (
                 <ul className="bills-list">
                     {sortedBills.map(bill => {
-                        const dueStatus = getDueStatus(bill.dueDay);
+                        const dueStatus = getDueStatus(bill);
                         const catName = getCategoryName(bill.categoryId);
+                        const isPaidThisMonth = bill.lastPaidMonth === currentYM;
 
                         return (
                             <li key={bill.id} className={`bill-item ${!bill.isActive ? 'inactive' : ''}`}>
@@ -187,6 +231,17 @@ export default function BillReminders() {
                                     {dueStatus.label}
                                 </div>
                                 <div className="bill-actions">
+                                    {bill.isActive && !isPaidThisMonth && (
+                                        <button
+                                            type="button"
+                                            onClick={() => void handlePayBill(bill)}
+                                            title={language === 'id' ? 'Bayar & catat pengeluaran' : 'Pay & log expense'}
+                                            aria-label={`Pay ${bill.name}`}
+                                            className="pay-bill-icon-btn"
+                                        >
+                                            <Banknote size={14} aria-hidden="true" />
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => toggleActive(bill)}

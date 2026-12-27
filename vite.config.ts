@@ -48,6 +48,20 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_BUILD_ID__: JSON.stringify(mode === 'production' ? buildId : 'dev'),
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return
+            if (id.includes('chart.js') || id.includes('react-chartjs-2')) return 'vendor-charts'
+            if (id.includes('@supabase')) return 'vendor-supabase'
+            if (id.includes('dexie')) return 'vendor-dexie'
+            if (id.includes('lucide-react')) return 'vendor-icons'
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('zustand')) return 'vendor-react'
+          },
+        },
+      },
+    },
     base: mode === 'production' ? '/spendwise/' : '/',
   }
 })

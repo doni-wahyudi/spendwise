@@ -73,6 +73,7 @@ export interface BillReminder {
   categoryId?: number;
   isActive: boolean;
   lastNotified?: string;
+  lastPaidMonth?: string; // YYYY-MM when paid
 }
 
 // Define Interface for Transaction Template

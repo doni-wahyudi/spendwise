@@ -692,3 +692,41 @@ export function getQuickRecapPrompt(language: Language, periodLabel: string): st
     }
     return `Give me a Quick Recap of my finances for the active period (${periodLabel}): income, expenses, net cashflow, top spending categories, budget status, total account balances, unpaid receivables/payables (if any), and 1-2 brief tips.`;
 }
+
+/**
+ * Converts scanned receipt fields into a normalized pending ChatActionItem.
+ */
+export function createReceiptDraftAction(
+    receipt: {
+        totalAmount: number | null;
+        date: string | null;
+        merchant: string | null;
+        items: string | null;
+        suggestedCategory: string | null;
+    },
+    categories: Category[],
+    accounts: Account[]
+): ChatActionItem | null {
+    const amount = parseNumericAmount(receipt.totalAmount);
+    if (amount <= 0) return null;
+
+    const matchedCat = matchCategory(receipt.suggestedCategory || undefined, 'expense', categories);
+    const defaultAcc = matchAccount(undefined, accounts, true);
+    const note = [receipt.merchant, receipt.items].filter(Boolean).join(' - ') || undefined;
+
+    return {
+        id: `rcpt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'transaction',
+        type: 'expense',
+        amount,
+        categoryId: matchedCat?.id,
+        categoryName: matchedCat?.name || receipt.suggestedCategory || 'Uncategorized',
+        accountId: defaultAcc?.id,
+        accountName: defaultAcc?.name,
+        date: isValidISODate(receipt.date) ? receipt.date : getLocalTodayISO(),
+        note,
+        tags: ['receipt'],
+        status: 'pending',
+    };
+}
+

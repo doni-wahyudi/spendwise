@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { formatNumber, parseFormattedNumber } from '../utils/currency';
 import { ArrowRightLeft, RefreshCw } from 'lucide-react';
 
@@ -37,20 +37,14 @@ export default function CurrencyConverter() {
     const [amount, setAmount] = useState('');
     const [fromCurrency, setFromCurrency] = useState('IDR');
     const [toCurrency, setToCurrency] = useState('USD');
-    const [result, setResult] = useState<number | null>(null);
     const [rates] = useState<ExchangeRates>(DEFAULT_RATES);
-    const [lastUpdated] = useState(new Date().toLocaleDateString());
+    const [lastUpdated] = useState(() => new Date().toLocaleDateString());
 
-    useEffect(() => {
-        if (amount) {
-            const value = parseFormattedNumber(amount);
-            // Convert from source to IDR, then to target
-            const inIDR = value / rates[fromCurrency];
-            const converted = inIDR * rates[toCurrency];
-            setResult(converted);
-        } else {
-            setResult(null);
-        }
+    const result = useMemo(() => {
+        if (!amount) return null;
+        const value = parseFormattedNumber(amount);
+        const inIDR = value / rates[fromCurrency];
+        return inIDR * rates[toCurrency];
     }, [amount, fromCurrency, toCurrency, rates]);
 
     const handleSwap = () => {
@@ -73,39 +67,40 @@ export default function CurrencyConverter() {
             </div>
 
             <div className="converter-form">
-                <div className="converter-row">
-                    <div className="input-group">
-                        <input
-                            type="text"
-                            inputMode="numeric"
-                            placeholder="Amount"
-                            value={amount}
-                            onChange={(e) => setAmount(formatNumber(e.target.value.replace(/\D/g, '')))}
-                        />
-                        <select
-                            value={fromCurrency}
-                            onChange={(e) => setFromCurrency(e.target.value)}
-                        >
-                            {CURRENCIES.map(c => (
-                                <option key={c.code} value={c.code}>{c.code}</option>
-                            ))}
-                        </select>
-                    </div>
+                <div className="converter-amount-row">
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Amount"
+                        value={amount}
+                        onChange={(e) => setAmount(formatNumber(e.target.value.replace(/\D/g, '')))}
+                    />
+                </div>
 
-                    <button onClick={handleSwap} className="swap-btn" title="Swap currencies">
-                        <ArrowRightLeft size={16} />
+                <div className="converter-currencies-row">
+                    <select
+                        value={fromCurrency}
+                        onChange={(e) => setFromCurrency(e.target.value)}
+                        aria-label="From currency"
+                    >
+                        {CURRENCIES.map(c => (
+                            <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
+                        ))}
+                    </select>
+
+                    <button type="button" onClick={handleSwap} className="swap-btn" title="Swap currencies" aria-label="Swap currencies">
+                        <ArrowRightLeft size={16} aria-hidden="true" />
                     </button>
 
-                    <div className="input-group">
-                        <select
-                            value={toCurrency}
-                            onChange={(e) => setToCurrency(e.target.value)}
-                        >
-                            {CURRENCIES.map(c => (
-                                <option key={c.code} value={c.code}>{c.code}</option>
-                            ))}
-                        </select>
-                    </div>
+                    <select
+                        value={toCurrency}
+                        onChange={(e) => setToCurrency(e.target.value)}
+                        aria-label="To currency"
+                    >
+                        {CURRENCIES.map(c => (
+                            <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
+                        ))}
+                    </select>
                 </div>
 
                 {result !== null && (

@@ -1,45 +1,72 @@
 import { useStore } from './store/useStore';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/db';
-import TransactionForm from './components/TransactionForm';
 import TransactionList from './components/TransactionList';
 import SummaryChart from './components/SummaryChart';
 import SummaryCards from './components/SummaryCards';
 import BudgetProgress from './components/BudgetProgress';
-import SettingsView from './components/SettingsView';
 import DateFilter from './components/DateFilter';
 import SearchFilter from './components/SearchFilter';
 import TrendChart from './components/TrendChart';
 import Toast from './components/Toast';
-import RecordsView from './components/RecordsView';
 import SpendingInsights from './components/SpendingInsights';
 import Onboarding from './components/Onboarding';
 import CategoryComparison from './components/CategoryComparison';
 import BudgetForecast from './components/BudgetForecast';
 import HeatMapCalendar from './components/HeatMapCalendar';
-import AccountsView from './components/AccountsView';
 import TagComparison from './components/TagComparison';
-import LedgerView from './components/LedgerView';
 import ExpensePieChart from './components/ExpensePieChart';
-import ReportsView from './components/ReportsView';
 import SyncStatusBadge from './components/SyncStatusBadge';
-import AiAssistantView from './components/AiAssistantView';
 import UpdateBanner from './components/UpdateBanner';
+import UpcomingBillsBanner from './components/UpcomingBillsBanner';
+import PinLockScreen from './components/PinLockScreen';
 import { useBudgetAlerts } from './hooks/useBudgetAlerts';
+import { useAutoBackup } from './hooks/useAutoBackup';
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { processRecurringTransactions } from './db/recurring';
 import { useToast } from './store/useToast';
-import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText, Download, Sparkles, Zap } from 'lucide-react';
+import { CreditCard, PieChart, Settings, Plus, Calendar, X, BookOpen, FileText, Download, Sparkles, Zap, Eye, EyeOff, Lock } from 'lucide-react';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { t } from './i18n/translations';
 
+// Lazy-loaded heavy tabs & modals for faster initial load (code splitting)
+const AccountsView = lazy(() => import('./components/AccountsView'));
+const AiAssistantView = lazy(() => import('./components/AiAssistantView'));
+const RecordsView = lazy(() => import('./components/RecordsView'));
+const ReportsView = lazy(() => import('./components/ReportsView'));
+const LedgerView = lazy(() => import('./components/LedgerView'));
+const SettingsView = lazy(() => import('./components/SettingsView'));
+const TransactionForm = lazy(() => import('./components/TransactionForm'));
+
+function ViewFallback() {
+    return (
+        <div className="lazy-view-fallback" aria-busy="true">
+            <div className="skeleton" style={{ height: 140, borderRadius: 12, marginBottom: 12 }} />
+            <div className="skeleton" style={{ height: 200, borderRadius: 12 }} />
+        </div>
+    );
+}
+
 function App() {
-    const { activeTab, setActiveTab, theme, editingTransaction, setEditingTransaction, salaryDay, setSalaryDay, language } = useStore();
+    const {
+        activeTab,
+        setActiveTab,
+        theme,
+        editingTransaction,
+        setEditingTransaction,
+        salaryDay,
+        setSalaryDay,
+        language,
+        hideBalances,
+        toggleHideBalances,
+        pinHash,
+    } = useStore();
     const [showTransactionModal, setShowTransactionModal] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const [settingsInitialTab, setSettingsInitialTab] = useState<'appearance' | 'features' | 'data' | 'categories'>('appearance');
     const [pendingAutoRecap, setPendingAutoRecap] = useState(false);
+    const [isLocked, setIsLocked] = useState(() => Boolean(useStore.getState().pinHash));
     const { addToast } = useToast();
     const { canInstall, promptInstall } = usePwaInstall();
     const recurringProcessed = useRef(false);
@@ -69,8 +96,9 @@ function App() {
         }
     }, [dbSalarySetting, salaryDay, setSalaryDay]);
 
-    // Budget alerts - monitors spending and shows warnings
+    // Budget alerts & scheduled auto-backup
     useBudgetAlerts();
+    useAutoBackup();
 
     // Process recurring transactions on app load (once per session)
     useEffect(() => {
@@ -84,10 +112,14 @@ function App() {
         }
     }, [addToast]);
 
-    // Apply theme and document language
+    // Apply theme, privacy blur, and document language
     useEffect(() => {
         document.body.setAttribute('data-theme', theme);
     }, [theme]);
+
+    useEffect(() => {
+        document.body.setAttribute('data-privacy', hideBalances ? 'hidden' : 'visible');
+    }, [hideBalances]);
 
     useEffect(() => {
         document.documentElement.lang = language;
@@ -176,6 +208,9 @@ function App() {
             </a>
             <Onboarding />
             <Toast />
+            {pinHash && isLocked && (
+                <PinLockScreen pinHash={pinHash} onUnlock={() => setIsLocked(false)} />
+            )}
             <header className="app-header">
                 <div className="header-brand">
                     <span className="brand-mark" aria-hidden="true" />
@@ -211,6 +246,35 @@ function App() {
                             <Download size={20} aria-hidden="true" />
                         </button>
                     )}
+                    <button
+                        type="button"
+                        className={`header-settings-btn ${hideBalances ? 'privacy-active' : ''}`}
+                        onClick={toggleHideBalances}
+                        title={
+                            hideBalances
+                                ? (language === 'id' ? 'Tampilkan saldo' : 'Show balances')
+                                : (language === 'id' ? 'Sembunyikan saldo' : 'Hide balances')
+                        }
+                        aria-label={
+                            hideBalances
+                                ? (language === 'id' ? 'Tampilkan saldo' : 'Show balances')
+                                : (language === 'id' ? 'Sembunyikan saldo' : 'Hide balances')
+                        }
+                        aria-pressed={hideBalances}
+                    >
+                        {hideBalances ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                    </button>
+                    {pinHash && (
+                        <button
+                            type="button"
+                            className="header-settings-btn"
+                            onClick={() => setIsLocked(true)}
+                            title={language === 'id' ? 'Kunci aplikasi' : 'Lock app'}
+                            aria-label={language === 'id' ? 'Kunci aplikasi' : 'Lock app'}
+                        >
+                            <Lock size={18} aria-hidden="true" />
+                        </button>
+                    )}
                     <SyncStatusBadge onOpenSettings={() => openSettings('data')} />
                     <button
                         type="button"
@@ -238,6 +302,9 @@ function App() {
                         </div>
 
                         <SummaryCards />
+
+                        {/* Upcoming & Due Bill Reminders with 1-tap Pay Now */}
+                        <UpcomingBillsBanner />
 
                         {/* AI Quick Recap & Input Banner */}
                         <div className="ai-quick-recap-banner">
@@ -322,27 +389,37 @@ function App() {
                 )}
 
                 {activeTab === 'accounts' && (
-                    <AccountsView />
+                    <Suspense fallback={<ViewFallback />}>
+                        <AccountsView />
+                    </Suspense>
                 )}
 
                 {activeTab === 'ai' && (
-                    <AiAssistantView
-                        onOpenAiSettings={() => openSettings('features')}
-                        autoTriggerRecap={pendingAutoRecap}
-                        onAutoRecapHandled={() => setPendingAutoRecap(false)}
-                    />
+                    <Suspense fallback={<ViewFallback />}>
+                        <AiAssistantView
+                            onOpenAiSettings={() => openSettings('features')}
+                            autoTriggerRecap={pendingAutoRecap}
+                            onAutoRecapHandled={() => setPendingAutoRecap(false)}
+                        />
+                    </Suspense>
                 )}
 
                 {activeTab === 'records' && (
-                    <RecordsView />
+                    <Suspense fallback={<ViewFallback />}>
+                        <RecordsView />
+                    </Suspense>
                 )}
 
                 {activeTab === 'reports' && (
-                    <ReportsView />
+                    <Suspense fallback={<ViewFallback />}>
+                        <ReportsView />
+                    </Suspense>
                 )}
 
                 {activeTab === 'ledger' && (
-                    <LedgerView />
+                    <Suspense fallback={<ViewFallback />}>
+                        <LedgerView />
+                    </Suspense>
                 )}
             </main>
 
@@ -381,7 +458,9 @@ function App() {
                                 <X size={20} aria-hidden="true" />
                             </button>
                         </div>
-                        <TransactionForm onSuccess={handleCloseModal} />
+                        <Suspense fallback={<ViewFallback />}>
+                            <TransactionForm onSuccess={handleCloseModal} />
+                        </Suspense>
                     </div>
                 </div>
             )}
@@ -408,7 +487,9 @@ function App() {
                                 <X size={20} aria-hidden="true" />
                             </button>
                         </div>
-                        <SettingsView initialTab={settingsInitialTab} />
+                        <Suspense fallback={<ViewFallback />}>
+                            <SettingsView initialTab={settingsInitialTab} />
+                        </Suspense>
                     </div>
                 </div>
             )}

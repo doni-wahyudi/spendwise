@@ -21,8 +21,10 @@ import HapticToggle from './HapticToggle';
 import CloudBackup from './CloudBackup';
 import TagManager from './TagManager';
 import InstallApp from './InstallApp';
+import PinLockSettings from './PinLockSettings';
 import { seedDatabase } from '../db/seed';
 import { seedAccounts } from '../db/seedAccounts';
+import { buildFullBackupPayload, buildTransactionsCsv, triggerFileDownload } from '../utils/dataExport';
 import { t } from '../i18n/translations';
 
 type SettingsTab = 'appearance' | 'features' | 'data' | 'categories';
@@ -172,43 +174,25 @@ export default function SettingsView({ initialTab = 'appearance' }: SettingsView
     };
 
     const exportData = async (format: 'json' | 'csv') => {
-        const transactions = await db.transactions.toArray();
-        const cats = await db.categories.toArray();
-
-        let content: string;
-        let filename: string;
-        let mimeType: string;
+        const dateStamp = formatLocalDate(new Date());
 
         if (format === 'json') {
-            content = JSON.stringify({ transactions, categories: cats }, null, 2);
-            filename = `spendwise-export-${formatLocalDate(new Date())}.json`;
-            mimeType = 'application/json';
+            const payload = await buildFullBackupPayload();
+            triggerFileDownload(
+                JSON.stringify(payload, null, 2),
+                `spendwise-export-${dateStamp}.json`,
+                'application/json'
+            );
         } else {
-            const headers = ['ID', 'Type', 'Amount', 'Category', 'Date', 'Note', 'Created At'];
-            const rows = transactions.map(tx => {
-                const cat = cats.find(c => c.id === tx.categoryId);
-                return [
-                    tx.id,
-                    tx.type,
-                    tx.amount,
-                    cat?.name || 'Unknown',
-                    tx.date,
-                    tx.note || '',
-                    new Date(tx.createdAt).toISOString()
-                ].join(',');
-            });
-            content = [headers.join(','), ...rows].join('\n');
-            filename = `spendwise-export-${formatLocalDate(new Date())}.csv`;
-            mimeType = 'text/csv';
+            const csvContent = await buildTransactionsCsv();
+            triggerFileDownload(
+                csvContent,
+                `spendwise-export-${dateStamp}.csv`,
+                'text/csv;charset=utf-8'
+            );
         }
 
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
+        addToast(t(language, 'exportSuccess'), 'success');
     };
 
     const filteredCategories = useMemo(() => {
@@ -284,6 +268,7 @@ export default function SettingsView({ initialTab = 'appearance' }: SettingsView
                     <div className="tab-content">
                         <ThemeToggle />
                         <LanguageToggle />
+                        <PinLockSettings />
                         <HapticToggle />
                         <CurrencyConverter />
                         <InstallApp />
@@ -371,10 +356,15 @@ export default function SettingsView({ initialTab = 'appearance' }: SettingsView
                                                 await db.savingsGoals.clear();
                                                 await db.billReminders.clear();
                                                 await db.transactionTemplates.clear();
+                                                await db.tags.clear();
+                                                await db.accountTransfers.clear();
+                                                await db.ledger.clear();
                                                 await db.chatMessages.clear();
+                                                await db.syncQueue.clear();
                                                 await db.categories.clear();
                                                 await seedDatabase();
-                                                alert(language === 'id' ? 'Semua data telah dibersihkan. Kategori bawaan dipulihkan.' : 'All data has been cleared. Default categories restored.');
+                                                await seedAccounts();
+                                                alert(language === 'id' ? 'Semua data telah dibersihkan. Kategori dan akun bawaan dipulihkan.' : 'All data has been cleared. Default categories and accounts restored.');
                                             } catch {
                                                 alert(language === 'id' ? 'Gagal membersihkan data' : 'Failed to clear data');
                                             }
